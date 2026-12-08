@@ -20,6 +20,7 @@ import { AsciiLogo } from "../brand/ascii-logo.js";
 import { StartActions } from "./start-actions.js";
 import { EmptyStarfield } from "./starfield.js";
 import { CyberpunkFxBackground } from "./cyberpunkfx.js";
+import { SpaceFxBackground } from "./spacefx.js";
 import {
   htmlArtifactFromAnswer,
   parseAssistantAnswer,

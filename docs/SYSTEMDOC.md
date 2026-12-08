@@ -89,6 +89,11 @@ The approved product contract distinguishes one durable project root/main conver
 
 The bundled GUI presents a renderer-side first-run setup after the host is ready. It reuses existing host routes for write-only provider secrets, global runtime instructions/semantic model and parallel worktree root, while theme and chat-model defaults remain local renderer preferences. The user name is composed into the existing persistent instruction field. `Use defaults` marks setup complete without writing provider or workspace values. The setup can be reopened from Edit → First-run setup. No API key is part of the installer, process arguments or logs.
 
+The empty-chat logo observes the root `data-a008-theme` attribute. Deep Space
+uses `/logo_space.png`, Cyberpunk keeps `/logo_cyberpunk.png`, and Neutral and
+Oldscool use the existing ASCII mark. Theme changes affect presentation only.
+See [A008-0226](finished/A008-0226_deep-space-empty-chat-logo.md).
+
 ## Electron desktop client — A008-0204
 
 `clients/electron` is a thin Windows x64 shell around existing `gui/` and the
