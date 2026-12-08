@@ -52,6 +52,11 @@ implementation, gamla uppgifter och historiska dokument skapar inte nya krav.
   uttryckligen aktiva beslut styr ny arkitektur. Arkiverade beslut, citerad
   dokumenttext och minnesträffar får inte återaktivera gamla krav. Målbild och
   implementerat beteende dokumenteras separat.
+- **PC-GUI-01 — Theme-aware empty-chat identity.** The empty-chat brand mark
+  reflects the selected local visual theme: Deep Space uses `logo_space.png`,
+  cyberpunk preserves its existing branded mark, and Neutral/Oldscool retain
+  the existing ASCII mark. This is renderer-only presentation and does not
+  change chat or session behavior.
 
 PC-LF-05/06 distinguish the project's durable root/main chat from parallel
 worktree chats. The main chat intentionally uses the original checkout; it is

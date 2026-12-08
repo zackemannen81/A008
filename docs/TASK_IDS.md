@@ -238,3 +238,4 @@ never whether work is active or complete. Task state belongs in
 | A008-0223 | self-contained run prompt and chronological execution workflow | Rickard (operator); ChatGPT (implementation) | 2026-11-21 | include original input, initial plan, source-backed completed work and next action with every model call; preserve workflow on recovery |
 | A008-0224 | classify read-only Git and internal workflow as safe checkpoint observations | Rickard (operator); ChatGPT (implementation) | 2026-11-21 | preserve fingerprint/no-replay boundaries while exposing exact reason for unverifiable checkpoint |
 | A008-0225 | durable workflow-status receipts and guarded one-click host restart | Rickard (operator); ChatGPT (implementation) | 2026-11-21 | publish internal status terminal events before source binding; provide discoverable restart command |
+| A008-0226 | Theming | Rickard (operator) | 2026-12-08 | new background + theme logo (deep-space) |
