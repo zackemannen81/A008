@@ -1,3 +1,15 @@
+## 2026-12-08 — A008-0227: state-driven execution capability/gap analysis
+
+- Task: A008-0227; operator: A008; branch: `a008/session-A008_v1_conversation_c1734497-0fa5-4afe-9e30-bcb8d87e83a4`; evidence baseline: `46c6dadde1bf112e11e23b52c0ac32a2edfcc415`.
+- Compared the non-authoritative target §§5–20 with current A008 mechanisms and version-pinned ACME 0.1.7 manifests, declarations and model-runtime implementation.
+- Classification totals: REUSE 1 (integrated model runtime); ADAPT 4; COMPOSE 5; EXTEND 1; NEW 1 (domain-operation progression/scheduling); UNKNOWN 3 (domain-engine fit, same-run subagents, migration/retirement); RETIRE 0.
+- Key boundary: A008 uses ACME for model/provider execution, while ACME's separate domain execution APIs are not integrated. The 0.1.7 model runtime defaults to an in-memory execution repository; no durable ACME repository was wired. A008's existing run/session/workspace, tool-policy, recovery/effect-fence and semantic-memory owners remain authoritative.
+- Verification: source/API review and bounded 1,099-file search only. No package install, build/test, benchmark, live provider call, code or dependency change. `git diff --check` recorded in the handoff after final review.
+- No adoption/implementation decision; the concept documents remain non-authoritative. Full evidence and limits are in the [report](concepts_sandbox/A008-0227_execution-architecture-capability-gap-analysis.md).
+- [Task](tasks/A008-0227_execution-architecture-capability-gap-analysis.md). [Archive](finished/A008-0227_execution-architecture-capability-gap-analysis.md). [Handoff](handoffs/A008-0227.md).
+- Signature: A008
+
+
 - Added Electron Forge Squirrel maker metadata and `make:win32:x64`, producing the configured `A008-Setup.exe` artifact after host preparation.
 - Added post-install setup for local theme, write-only provider credentials, chat/semantic model defaults, user name/custom instructions and parallel-session root; defaults skip provider/workspace writes and setup can be reopened from Edit.
 - Verification: Electron tests 7/7 PASS; diff check PASS; GUI/Electron typecheck and GUI setup execution blocked by absent dependencies (`React` types, `esbuild`, Electron/Node types); no provider calls, 0 SEK.

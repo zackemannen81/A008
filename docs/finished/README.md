@@ -2,7 +2,9 @@
 
 Discoverability: naming convention `A008-NNNN_task-slug.md`.
 
-Latest archive: [A008-0220_paused-reducer-lease-fence.md](A008-0220_paused-reducer-lease-fence.md) — archived as Complete (local integration); its implementation is present in the current main baseline. This archive status is not a post-merge acceptance result.
+Latest archive: [A008-0227_execution-architecture-capability-gap-analysis.md](A008-0227_execution-architecture-capability-gap-analysis.md) — Complete (local research only; no adoption/implementation claim).
+
+A008-0220 remains Complete (local integration); that implementation is present in the current main baseline, but its archive status is not a post-merge acceptance result.
 
 A008-0221–0225 are merged but have no immutable finished archives and are not marked Complete; see `docs/CURRENT_STATUS.md`.
 Member state: required. Every member declares a `Status:` line.

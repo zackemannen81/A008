@@ -1,5 +1,22 @@
 # Current Status — A008
 
+## A008-0227 — execution-architecture capability/gap analysis (2026-12-08)
+
+A008-0227 completed a bounded, documentation-only comparison on task-worktree
+HEAD `46c6dadde1bf112e11e23b52c0ac32a2edfcc415`; this is not a claim that the
+checked-out `main` integration baseline below changed. The concepts-sandbox
+target remains non-authoritative. ACME 0.1.7 release declarations include domain
+state/execution/replay/outbox/evaluation APIs, but A008 currently consumes ACME
+for model/provider execution only; the published model runtime defaults to an
+in-memory execution repository when none is supplied. A008's local durable
+session/run/workspace, tool-policy, effect-fence and semantic-memory owners
+remain distinct. The strongest confirmed functional gap is domain-operation
+progression/scheduling; domain-engine fit, subagent orchestration and migration
+remain UNKNOWN. No existing A008 function is justified for retirement. No code,
+dependency or runtime change, live provider call, package install or benchmark
+was made. Full source-linked matrix and limits:
+[ A008-0227 report ](concepts_sandbox/A008-0227_execution-architecture-capability-gap-analysis.md).
+
 ## Current integration baseline and verification state
 
 This review is against `91e3f3a28e0dc1cb2998aa54d59b805a0e67aa27`, the local `HEAD` and `origin/main` merge commit for PR #161 (A008-0221–0225). The code is present in the checked-out `origin/main` baseline; that does not by itself complete the task charters or prove end-to-end acceptance.
