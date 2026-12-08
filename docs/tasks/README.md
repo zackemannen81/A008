@@ -9,6 +9,10 @@ charter per worker. A worker may copy its charter into `docs/CURRENT_TASK.md`
 on its branch while working, then archives it to `docs/finished/` and restores
 the template before push.
 
+## A008-0227 on this task worktree
+
+- **A008-0227:** Complete (local, research-only; non-authoritative). Capability/gap report: [report](../concepts_sandbox/A008-0227_execution-architecture-capability-gap-analysis.md); [archive](../finished/A008-0227_execution-architecture-capability-gap-analysis.md); [handoff](../handoffs/A008-0227.md). Evidence baseline is the checked-out `46c6dad`; no adoption or implementation decision was made.
+
 ## Current disposition at `91e3f3a` (PR #161)
 
 - **A008-0221–0225:** implementations are in PR #161 / current `main`, but the immutable charters and handoffs retain their branch-time statuses (local/not integrated, In Progress, or implemented locally with live Luna rerun pending). Treat those records as historical evidence, not current integration state. These tasks remain not Complete and have no finished archives. The last broad host/session run (A008-0224) was 81/87; no post-merge rerun or fresh long-provider run is recorded. Records: [0221 charter](A008-0221_vision-and-tool-payload-bounds.md) / [handoff](../handoffs/A008-0221.md); [0222 charter](A008-0222_reducer-evidence-recovery.md) / [handoff](../handoffs/A008-0222.md); [0223 charter](A008-0223_self-contained-execution-workflow.md) / [handoff](../handoffs/A008-0223.md); [0224 charter](A008-0224_readonly-evidence-recovery.md) / [handoff](../handoffs/A008-0224.md); [0225 charter](A008-0225_workflow-receipts-and-host-restart.md) / [handoff](../handoffs/A008-0225.md).
