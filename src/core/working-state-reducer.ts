@@ -76,22 +76,9 @@ export async function reduceWorkingState(input: {
     input.allowEvidenceFallback === true && input.attempts === 0;
       if (canRecoverFromEvidence) {
     input.signal?.throwIfAborted();
-    try {
       return fallbackReducerEvidence(input);
-    } catch (error) {
-      const detail =
-        error instanceof Error
-          ? error.message
-              .replaceAll("\r", " ")
-              .replaceAll("\n", " ")
-              .slice(0, 180)
-          : "unknown";
-      throw new ReductionPausedError(
-        `${reason}; saved-evidence recovery unavailable: ${detail}`,
-      );
-    }
   }
-  for (let attempt = input.attempts; attempt < 2 && attempt > 0; attempt++) {
+  for (let attempt = input.attempts; attempt < 2; attempt++) {
     input.signal?.throwIfAborted();
     const directOpenAi = [
       "openai_gpt-6-luna",

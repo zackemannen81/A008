@@ -35,7 +35,7 @@ The status below is based on an inventory of the repository’s code, not on old
 | Memory view | Implemented | Read-only Overview, Relationship Map/graph, and Knowledge Manager with search, filters, domain/status, and pagination. |
 | CLI | Implemented | Interactive chat, `/help`, `/model`, `/status`, `/history`, `/undo`, `/reset`, `/cwd`, `/tools`, `/shell`, and `/exit`. |
 | Web GUI | Implemented | A008-owned React/Vite GUI with Chat, Memory, Tools, Help, Projects, Settings, Upload, Files, Terminal, Browser, and Code Canvas. |
-| Native desktop | Implemented | Standalone Tauri repo or native desktop client (electron) in this repository. |
+| Native desktop | Implemented | native desktop client (electron) in this repository and an external Standalone Tauri repo found at https://github.com/zackemannen81/a008-tauri_client |
 | Expo/native proof | Partially implemented | Client-API-program Felixnissens fork A008-Pocket. |
 | SDK | Implemented | `packages/client` contains the platform-independent `@a008/client` for V1, V2, and Platform V3 contracts. |
 | API | Implemented | V1 host/ACP surface, authenticated V2 HTTP/WebSocket surface, and opt-in V3 durable-work surface. |

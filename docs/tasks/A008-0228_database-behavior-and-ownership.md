@@ -156,7 +156,7 @@ Contract revision: `2b21930af873adf3fdcd4a0975ba660d629e2713`
 
 ## Checklist
 
-- [ ] Confirm task registration and freeze this bounded research charter to Ready.
+- [x] Confirm task registration and freeze this bounded research charter to Ready.
 - [ ] Inventory database adapters and trace ownership, construction, use, and closure.
 - [ ] Review transaction scope and relevant existing tests; distinguish evidence from inference.
 - [ ] Produce and review the report; reconcile SYSTEMDOC/CURRENT_STATUS as scoped.
