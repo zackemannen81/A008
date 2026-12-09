@@ -240,3 +240,4 @@ never whether work is active or complete. Task state belongs in
 | A008-0225 | durable workflow-status receipts and guarded one-click host restart | Rickard (operator); ChatGPT (implementation) | 2026-11-21 | publish internal status terminal events before source binding; provide discoverable restart command |
 | A008-0226 | Theming | Rickard (operator) | 2026-12-08 | new background + theme logo (deep-space) |
 | A008-0227 | Executiondesign | Rickard (operator); A008 (Task owner)| 2026-12-08 | research and prepare for testing a new runtime execution architecture (context behaviour) |
+| A008-0228 | DatabaseWork | Rickard (operator); A008 (Task owner)| 2026-12-09 | research and documentation database behaviour and identify potential double ownership, unnessesary keeping open connection / transactions, potential improvements) |
