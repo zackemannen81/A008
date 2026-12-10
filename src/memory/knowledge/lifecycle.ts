@@ -114,6 +114,35 @@ export class EvidenceLifecycleStore {
     return this.#nextTransition;
   }
 
+  /** Selective persistence view; the cursor is an array offset, not an ID. */
+  persistenceCursor(): number {
+    return this.#transitions.length;
+  }
+
+  persistenceSlice(
+    ids: readonly string[] | undefined,
+    cursor: number,
+    receipt?: { readonly occurrenceId: string; readonly evidenceId: string },
+  ): LifecycleSnapshot {
+    const found =
+      receipt === undefined
+        ? undefined
+        : this.#receipts.get(
+            JSON.stringify([receipt.occurrenceId, receipt.evidenceId]),
+          );
+    return {
+      records:
+        ids === undefined
+          ? this.list()
+          : [...new Set(ids)].flatMap((id) => {
+              const record = this.get(id);
+              return record === undefined ? [] : [record];
+            }),
+      transitions: this.#transitions.slice(cursor).map(cloneTransition),
+      receipts: found === undefined ? [] : [structuredClone(found)],
+    };
+  }
+
   hydrate(snapshot: LifecycleSnapshot, nextTransition?: number): void {
     snapshot.records.forEach((r) => validateLifecycle(r.lifecycle));
     (snapshot.receipts ?? []).forEach(validateReceipt);

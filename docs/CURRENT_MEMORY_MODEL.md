@@ -1,5 +1,17 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### Persistence boundary (ADR 0066, A008-0231, 2026-12-10)
+
+Selective persistence changes physical work, not the information model below.
+Knowledge/state/provenance/classifications, independent lifecycles, generated
+identity and model-facing selection/order keep their existing owners and meaning.
+The SQLite adapter stages affected records and audit tails until outer commit;
+it no longer reconstructs every stored record for ordinary local writes. Full
+open/external-revision integrity and explicit bulk snapshot operations remain.
+Schema 5 is retained. SYSTEMDOC documents the explicit persist checkpoint required
+before handing the file back to an older writer. Operational execution state in
+PlatformStore remains outside semantic memory and this persistence change.
+
 ### State-driven execution boundary (ADR 0065, 2026-12-10)
 
 The approved replacement makes structured operational state and selective

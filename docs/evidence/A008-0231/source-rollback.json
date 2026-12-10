@@ -1,0 +1,20 @@
+{
+  "baselineCommit": "a4177128380405ac1b72e7390b7f6b239d027038",
+  "baselineKnowledgeSourceEquivalentTo": "881c788 (git diff a417712 881c788 -- src/memory/knowledge is empty)",
+  "schemaVersion": 5,
+  "directBaselineContextRead": "passed",
+  "explicitPersistBeforeOlderWriter": "passed",
+  "baselineWritesAndCandidateReopen": "passed",
+  "candidateWritesAndBaselineReopen": "passed",
+  "transitionOrder": [
+    "A008_knowledge_transition_0001",
+    "A008_knowledge_transition_0004",
+    "A008_knowledge_transition_0006",
+    "A008_knowledge_transition_0007",
+    "A008_knowledge_transition_0002",
+    "A008_knowledge_transition_0003",
+    "A008_knowledge_transition_0005",
+    "A008_knowledge_transition_0008"
+  ],
+  "productionDatabasesTouched": 0
+}

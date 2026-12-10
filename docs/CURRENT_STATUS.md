@@ -1,5 +1,27 @@
 # Current Status — A008
 
+## A008-0231 — selective information persistence (2026-12-10; verified, integration pending)
+
+Memory Engine now persists selected records and audit tails at the existing outer
+transaction boundary. Ordinary warm writes no longer reconstruct the namespace.
+Semantic rules, model requests/projection order, schema 5 and A008 ownership are
+preserved. Full open/reload/external-revision validation and explicit bulk
+operations retain their global scope. Before returning the file to an older
+writer, explicit current `persist()` supplies its required canonical checkpoint.
+
+Verification: 14/14 SQLite/parity tests pass, with fixed model responses and
+actual baseline-source reopen/write checks. Root/protocol/client builds and
+independent packed consumer checks pass. Core: 896/917, with 20 known baseline
+failures and one host-start timeout that passes isolated; no newly unresolved
+regression. Existing lint findings remain, with no new findings. At 100k synthetic
+claims, one reinforcement serialized 1,667 bytes versus 245,916,339 and took
+4.2 ms versus 3,719.3 ms in single instrumented samples. Disk sizes are unchanged;
+this is not a production percentile claim. No live calls, production cutover,
+PlatformStore change or ACME change was needed.
+
+[Evidence and limits](evidence/A008-0231/README.md),
+[accepted ADR 0066](adr/0066-selective-knowledge-persistence.md).
+
 ## A008-0229 — state-driven execution (2026-12-10; Complete, integrated)
 
 New product runs replace mandatory model-reducer continuity with bounded,

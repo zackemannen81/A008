@@ -2,7 +2,7 @@
 
 Task ID: A008-0231
 Parent Task: None
-Status: Ready
+Status: In Progress
 Owner: Codex (operator/implementation), direction owner Rickard
 Created: 2026-12-10
 Last updated: 2026-12-10
@@ -131,3 +131,19 @@ Zero live calls / zero cost: no provider behavior changes; deterministic fixed r
 ## Ready review
 
 The explicit global validation boundary preserves current corruption-error behavior while ordinary local writes become selective. No contradiction requiring new direction was established. No semantic requirement or permission owner changes. User implementation authority covers this reviewed design; destructive production cutover remains excluded. Earlier Draft notes are historical.
+
+
+## Implementation progress — 2026-12-10
+
+Selective mutation views and coalesced SQL write sets are implemented under ADR
+0066. No semantic algorithm, prompt, physical schema, PlatformStore or ACME change.
+Audit cursors refresh with the existing full integrity boundary; ordinary warm
+writes do not scan audit tables. Explicit bulk persistence normalizes physical
+state-audit positions before switching back to an older writer. This is an
+explicit compatibility checkpoint, not a production cutover.
+
+Initial new parity checks pass; final combined SQLite/parity suite passes 14/14,
+including every mutation family, fixed-response model requests, caught nested
+errors, outer rollback, corruption, FTS/namespaces and migration. Root and
+protocol/client builds pass. Four-scale candidate measurement and actual baseline
+source rollback pass. Broad regressions, final review and closure are in progress.

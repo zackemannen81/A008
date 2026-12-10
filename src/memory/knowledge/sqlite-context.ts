@@ -1,3 +1,4 @@
+import { selectMutation, type PersistenceOwners } from "./sqlite-selection.js";
 import { captureSnapshot, loadSnapshot } from "./knowledge-transaction.js";
 import type { Database as BetterSqliteDatabase } from "better-sqlite3";
 import type { ProjectId } from "../../identity/types.js";
@@ -59,7 +60,24 @@ export function createSqliteKnowledgeContext(
   const lifecycle = new EvidenceLifecycleStore(options.clock);
   const relations = new RelationIndex();
 
+  const owners: PersistenceOwners = {
+    entities,
+    slots,
+    state,
+    evidence,
+    entityReferences,
+    labels,
+    lifecycle,
+    relations,
+  };
+  let pending: {
+    before: KnowledgeNamespaceSnapshot;
+    after: KnowledgeNamespaceSnapshot;
+  }[] = [];
+  let bulk = false;
+  let stagedRegistryHydration = false;
   let loadedRevision = "";
+  let auditSequences = new Map<string, number>();
   const hydrate = (): void => {
     const snapshot = store.load();
     loadSnapshot(
@@ -75,6 +93,8 @@ export function createSqliteKnowledgeContext(
       },
       snapshot,
     );
+    auditSequences = store.auditSequences();
+    stagedRegistryHydration = false;
     loadedRevision = store.revision();
   };
   try {
@@ -96,6 +116,8 @@ export function createSqliteKnowledgeContext(
           "Knowledge changed before explicit persist; reload before retrying",
         );
       store.updateNamespace(store.load(), captureSnapshot(inner));
+      auditSequences = store.auditSequences();
+      stagedRegistryHydration = false;
       lockedRevision = store.revision();
     });
     loadedRevision = store.revisionAfterCommit(lockedRevision);
@@ -108,15 +130,23 @@ export function createSqliteKnowledgeContext(
       persistEnabled = false;
       try {
         if (loadedRevision !== store.revision()) hydrate();
-        const before = captureSnapshot(inner);
+        pending = [];
+        // A direct registry hydrate is explicitly staged, not yet durable.
+        // Preserve that historical staging contract until persist/reload.
+        bulk = stagedRegistryHydration;
+        const stagedBefore = bulk ? captureSnapshot(inner) : undefined;
         const result = operation();
-        store.updateNamespace(before, captureSnapshot(inner));
+        if (bulk) {
+          store.updateNamespace(
+            stagedBefore ?? store.load(),
+            captureSnapshot(inner),
+          );
+          auditSequences = store.auditSequences();
+        } else auditSequences = store.updateSlices(pending, auditSequences);
         lockedRevision = store.revision();
         return result;
-      } catch (error) {
-        // Reload after SQLite has rolled back (the outer catch below).
-        throw error;
       } finally {
+        pending = [];
         persistEnabled = true;
       }
     });
@@ -134,11 +164,50 @@ export function createSqliteKnowledgeContext(
       throw error;
     }
   };
+  const wrap = <K extends keyof PersistenceOwners>(
+    owner: K,
+    methods: readonly string[],
+  ): PersistenceOwners[K] =>
+    persisting(
+      owners[owner],
+      (method, args, operation) => {
+        // Registry hydration historically stages memory only outside atomic/persist.
+        if (
+          method === "hydrate" &&
+          (owner === "entities" || owner === "slots") &&
+          persistEnabled
+        ) {
+          stagedRegistryHydration = true;
+          return operation();
+        }
+        return safeAtomic(() => {
+          let selection: (() => KnowledgeNamespaceSnapshot) | undefined;
+          let before: KnowledgeNamespaceSnapshot | undefined;
+          if (!bulk) {
+            try {
+              selection = selectMutation(owners, owner, method, args);
+              before = selection?.();
+            } catch {
+              // Invalid caller input must be rejected by the original owner with
+              // its original error, not by persistence selection.
+            }
+            if (!selection || !before) bulk = true;
+          }
+          try {
+            return operation();
+          } finally {
+            if (!bulk && selection && before)
+              pending.push({ before, after: selection() });
+          }
+        });
+      },
+      methods,
+    );
   const inner: KnowledgeReadContext = {
     atomic: safeAtomic,
-    entities: persisting(entities, safeAtomic, ["register", "ensure"]),
-    slots: persisting(slots, safeAtomic, ["register", "widenToSet"]),
-    state: persisting(state, safeAtomic, [
+    entities: wrap("entities", ["register", "ensure", "hydrate"]),
+    slots: wrap("slots", ["register", "widenToSet", "hydrate"]),
+    state: wrap("state", [
       "recordClaim",
       "recordEvent",
       "setClaimStatus",
@@ -146,7 +215,7 @@ export function createSqliteKnowledgeContext(
       "applyAtomicUpdate",
       "hydrate",
     ]),
-    evidence: persisting(evidence, safeAtomic, [
+    evidence: wrap("evidence", [
       "addArtifact",
       "addUtterance",
       "addProvenance",
@@ -154,12 +223,9 @@ export function createSqliteKnowledgeContext(
       "applyAcceptance",
       "hydrate",
     ]),
-    entityReferences: persisting(entityReferences, safeAtomic, [
-      "attach",
-      "hydrate",
-    ]),
-    labels: persisting(labels, safeAtomic, ["attach", "hydrate"]),
-    lifecycle: persisting(lifecycle, safeAtomic, [
+    entityReferences: wrap("entityReferences", ["attach", "hydrate"]),
+    labels: wrap("labels", ["attach", "hydrate"]),
+    lifecycle: wrap("lifecycle", [
       "attach",
       "reinforce",
       "reinforceOccurrence",
@@ -168,7 +234,7 @@ export function createSqliteKnowledgeContext(
       "decay",
       "hydrate",
     ]),
-    relations: persisting(relations, safeAtomic, [
+    relations: wrap("relations", [
       "link",
       "hydrate",
       "establishAssociation",
@@ -194,7 +260,11 @@ export function createSqliteKnowledgeContext(
 
 function persisting<T extends object>(
   target: T,
-  atomic: <R>(operation: () => R) => R,
+  observe: (
+    method: string,
+    args: unknown[],
+    operation: () => unknown,
+  ) => unknown,
   mutating: readonly string[],
 ): T {
   const names = new Set(mutating);
@@ -208,7 +278,7 @@ function persisting<T extends object>(
         return value.bind(source);
       }
       return (...args: unknown[]) => {
-        return atomic(() =>
+        return observe(property, args, () =>
           (value as (...inner: unknown[]) => unknown).apply(source, args),
         );
       };

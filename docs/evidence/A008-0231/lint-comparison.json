@@ -1,0 +1,98 @@
+{
+  "baseline": "881c788",
+  "files": [
+    {
+      "file": "src/memory/knowledge/sqlite-selection.ts",
+      "baseline": {},
+      "candidate": {},
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/sqlite-context.ts",
+      "baseline": {
+        "@typescript-eslint/no-unused-vars": 1,
+        "no-useless-catch": 1
+      },
+      "candidate": {},
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/sqlite-rows.ts",
+      "baseline": {
+        "@typescript-eslint/no-non-null-assertion": 8
+      },
+      "candidate": {
+        "@typescript-eslint/no-non-null-assertion": 8
+      },
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/sqlite-store.ts",
+      "baseline": {},
+      "candidate": {},
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/state.ts",
+      "baseline": {},
+      "candidate": {},
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/lifecycle.ts",
+      "baseline": {},
+      "candidate": {},
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/evidence.ts",
+      "baseline": {
+        "@typescript-eslint/no-unused-vars": 1
+      },
+      "candidate": {
+        "@typescript-eslint/no-unused-vars": 1
+      },
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/expand.ts",
+      "baseline": {
+        "@typescript-eslint/no-non-null-assertion": 2
+      },
+      "candidate": {
+        "@typescript-eslint/no-non-null-assertion": 2
+      },
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "src/memory/knowledge/association-lifecycle.ts",
+      "baseline": {
+        "@typescript-eslint/no-non-null-assertion": 1
+      },
+      "candidate": {
+        "@typescript-eslint/no-non-null-assertion": 1
+      },
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "scripts/measure-knowledge-persistence.mjs",
+      "baseline": {},
+      "candidate": {},
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "scripts/audit-knowledge-fields.mjs",
+      "baseline": {},
+      "candidate": {},
+      "newRuleCountIncreases": []
+    },
+    {
+      "file": "scripts/verify-knowledge-source-rollback.mjs",
+      "baseline": {},
+      "candidate": {},
+      "newRuleCountIncreases": []
+    }
+  ],
+  "newFindings": [],
+  "testFiles": "Excluded by existing ESLint configuration; covered by TypeScript and runtime tests"
+}

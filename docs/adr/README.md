@@ -4,6 +4,10 @@ Senast uppdaterat: 2026-10-01, A008-0207 preflight.
 
 ## Aktiva beslut
 
+ADR [0066 — Selective knowledge persistence](0066-selective-knowledge-persistence.md)
+is Accepted under A008-0231. Existing semantic owners and schema 5 remain; local
+writes select changed records while full integrity/bulk operations retain snapshots.
+
 ADR [0065 — State-driven execution](0065-state-driven-execution.md) is Accepted
 and replaces the mandatory incremental model-reducer lifecycle in 0063/0064
 for new versioned state-driven runs. Their legacy recovery and other boundaries

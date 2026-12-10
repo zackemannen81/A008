@@ -36,6 +36,26 @@ export class RelationIndex implements RelationIndexPort {
   associationSnapshot(): AssociationSnapshot {
     return this.#associations.snapshot();
   }
+
+  associationPersistenceCursor(): number {
+    return this.#associations.persistenceCursor();
+  }
+
+  associationPersistenceSlice(
+    edgeKey: string,
+    occurrenceId: string | undefined,
+    cursor: number,
+  ): AssociationSnapshot {
+    return this.#associations.persistenceSlice(edgeKey, occurrenceId, cursor);
+  }
+
+  linksFrom(from: string): readonly RelationLink[] {
+    return (this.#out.get(from) ?? []).map((hop) => ({
+      from,
+      to: hop.to,
+      relation: hop.relation,
+    }));
+  }
   establishAssociation(
     edge: AssociationIdentity,
     occurrence: Omit<AssociationReceipt, "edgeKey">,

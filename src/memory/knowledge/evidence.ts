@@ -70,6 +70,11 @@ export class EvidenceStore {
     return claim === undefined ? undefined : cloneClaim(claim);
   }
 
+  getProvenance(id: ProvenanceId): ProvenanceRecord | undefined {
+    const record = this.#provenance.get(id);
+    return record === undefined ? undefined : cloneProvenance(record);
+  }
+
   requireUtterance(id: UtteranceId): Utterance {
     const utterance = this.getUtterance(id);
     if (utterance === undefined) {

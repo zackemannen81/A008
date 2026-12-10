@@ -70,3 +70,18 @@ Retire mandatory whole-namespace before/after captures for ordinary local writes
 only once parity passes. Keep bulk helpers for their explicit callers and rollback
 compatibility. Source-version rollback remains compatible with schema 5; test
 candidate writes reopened/read by the baseline adapter before closing the task.
+
+
+## Implemented ordering and source-rollback detail
+
+Local audit cursors are acquired only at full load/reload, then advanced with the
+cache revision. No ordinary local MAX(seq) table scan remains. State transitions
+append physically and full load groups by each slot's first physical position,
+then within-slot position. Explicit full update compares actual physical positions
+and restores the snapshot's canonical grouped sequence. Before changing to an
+older writer, current `persist()` is the required bulk checkpoint, followed by
+close/switch; stale persistence still refuses. Direct old context reads work.
+The actual old-source compatibility script tests alternating slot histories,
+old writes after the checkpoint, and reopening in both directions. No schema
+migration or production operation was needed. This refines the physical rollback
+procedure without changing the frozen deliverable or semantic contracts.

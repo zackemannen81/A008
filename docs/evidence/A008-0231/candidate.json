@@ -1,0 +1,62 @@
+{
+  "origin": "synthetic SQLite fixture, same fixed clock and occurrence",
+  "node": "v24.14.1",
+  "results": [
+    {
+      "claims": 100,
+      "operation": "one reinforcement occurrence",
+      "changed": true,
+      "sqlStatements": 13,
+      "serializations": 16,
+      "serializedBytes": 1663,
+      "elapsedMs": 7.45169999999996,
+      "eventLoopDelayMaxMs": 10.461183,
+      "databaseBytes": 458752,
+      "indexBytes": 163840,
+      "walBytes": 24752,
+      "providerRequests": 0
+    },
+    {
+      "claims": 1000,
+      "operation": "one reinforcement occurrence",
+      "changed": true,
+      "sqlStatements": 13,
+      "serializations": 16,
+      "serializedBytes": 1663,
+      "elapsedMs": 3.7766000000000304,
+      "eventLoopDelayMaxMs": 9.936895,
+      "databaseBytes": 1933312,
+      "indexBytes": 401408,
+      "walBytes": 24752,
+      "providerRequests": 0
+    },
+    {
+      "claims": 10000,
+      "operation": "one reinforcement occurrence",
+      "changed": true,
+      "sqlStatements": 13,
+      "serializations": 16,
+      "serializedBytes": 1665,
+      "elapsedMs": 3.8596000000002277,
+      "eventLoopDelayMaxMs": 9.306111,
+      "databaseBytes": 16719872,
+      "indexBytes": 2830336,
+      "walBytes": 24752,
+      "providerRequests": 0
+    },
+    {
+      "claims": 100000,
+      "operation": "one reinforcement occurrence",
+      "changed": true,
+      "sqlStatements": 13,
+      "serializations": 16,
+      "serializedBytes": 1667,
+      "elapsedMs": 4.218300000000454,
+      "eventLoopDelayMaxMs": 10.076159,
+      "databaseBytes": 164765696,
+      "indexBytes": 26923008,
+      "walBytes": 49472,
+      "providerRequests": 0
+    }
+  ]
+}

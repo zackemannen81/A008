@@ -1,5 +1,33 @@
 # System Document — aktuell implementation
 
+## Selective Memory Engine persistence (A008-0231 / ADR 0066)
+
+Ordinary SQLite-backed knowledge mutations capture only their selected records
+and new audit tails. `sqlite-selection.ts` chooses the domain-owned views;
+`sqlite-context.ts` stages them under the existing outer immediate transaction;
+`sqlite-rows.ts` coalesces first-before/final-after keys and applies child removals
+before parent/child upserts. Receipt idempotency, FTS binding multiplicity and
+rollback remain atomic. In-memory domain methods retain semantic decisions and
+ordering; model projection and prompts are unchanged. PlatformStore and ACME are
+not involved in this persistence path.
+
+Full validation/hydration remains at open, reload and external-revision refresh.
+Explicit hydrate, replace and persist retain full snapshots. Direct registry
+hydrate retains its historical staged-only behavior until explicit persistence;
+that bulk-staged state also retains full comparisons. Audit positions are cached
+with the loaded revision rather than scanned for each local write. State audit
+rows append physically; reads preserve first-seen-slot grouping and within-slot
+order. Schema 5, IDs, table/column layout and legacy migrations remain compatible.
+
+Before switching a database to an older **writer**, call the current context's
+explicit `persist()` while it owns a current revision, then close it and switch.
+This global checkpoint canonicalizes grouped physical state-audit positions that
+older write-diff code assumes. A stale context must reload first; do not bypass
+its stale-revision refusal. Older context reads work directly. The synthetic
+source-version check verifies both directions and resumed old writes; no user
+file was migrated or switched by this task. See
+[A008-0231 evidence](evidence/A008-0231/README.md) for gates and measurement limits.
+
 ## State-driven execution — A008-0229 (ADR 0065)
 
 New product runs use A008-owned structured operational state. A pure

@@ -1,5 +1,15 @@
 # File Structure
 
+A008-0231 persistence slice: `src/memory/knowledge/sqlite-selection.ts` selects
+existing domain records; `sqlite-context.ts` stages outer transactions and
+`sqlite-rows.ts` writes/coalesces deltas. Selective owner views are beside their
+domain stores. `test/knowledge-model/selective-persistence.test.ts` compares the
+frozen baseline adapter in `test/fixtures/knowledge-snapshot-context.ts` and fixed
+model responses. `scripts/measure-knowledge-persistence.mjs`,
+`scripts/audit-knowledge-fields.mjs` and `scripts/verify-knowledge-source-rollback.mjs`
+produce synthetic measurement/inventory/rollback evidence under
+`docs/evidence/A008-0231/`; ADR 0066 owns the accepted persistence boundary.
+
 This is the current high-level repository map. It intentionally omits generated output, dependencies, screenshots, and the internal contents of historical provenance trees. Detailed behavior belongs in `SYSTEMDOC.md`; product direction belongs in `PROJECT_BRIEF.md`.
 
 ## Repository root

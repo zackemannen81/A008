@@ -1,0 +1,46 @@
+{
+  "task": "A008-0231",
+  "date": "2026-12-10",
+  "rootBuild": "passed",
+  "protocolClientBuilds": "passed",
+  "packedIndependentProtocolConsumer": "passed",
+  "packedIndependentClientConsumer": "passed",
+  "sqliteParity": {
+    "tests": 14,
+    "pass": 14,
+    "fail": 0,
+    "names": [
+      "all mutation families match the frozen snapshot adapter outputs, errors, persistence and reopen",
+      "compound ordinary mutations never reconstruct unrelated snapshots and commit once",
+      "registry hydrate stays staged and explicit bulk hydration matches baseline",
+      "bulk hydrate after appended audits restores canonical physical order for source rollback",
+      "caught nested errors preserve the same partial domain changes and outer rollback restores all families",
+      "revision refresh rejects unrelated persisted corruption before a local write",
+      "fixed responses preserve retrieval order, worker envelope and extractor requests before/after reopen",
+      "a second connection committing just after our transaction cannot be hidden by the local revision refresh",
+      "incremental persistence rolls back baseline, receipt and audit on SQL failure, then retries once",
+      "incremental indexes and deletions match bulk storage, preserve another namespace and survive reopen",
+      "incremental persistence: one reinforcement leaves 100 unrelated records untouched",
+      "incremental persistence: one reinforcement leaves 1000 unrelated records untouched",
+      "knowledge SQLite stores unknown interval boundaries as unknown, never now",
+      "v0 supersede chains migrate into intervals with unknown boundaries"
+    ]
+  },
+  "baselineAdapterSyntaxParity": "passed after import relocation; no semantic edits to reference adapter",
+  "sourceVersionRollback": "source-rollback.json",
+  "broadRegression": "regression-comparison.json",
+  "lint": "lint-comparison.json",
+  "runtimeSourceSha256": {
+    "src/memory/knowledge/sqlite-selection.ts": "f7fce3d6c840a81f5efa4a8a641365779c6958d304a38ba54a39e07d52da17f5",
+    "src/memory/knowledge/sqlite-context.ts": "8d66757ee7d571fa991379fc5d48d520faf71c49224011247970639d44e2f859",
+    "src/memory/knowledge/sqlite-rows.ts": "484892bd4a739abc4f34cc08e22ca4895c2a2ab943f54e46fd4ef184d860b604",
+    "src/memory/knowledge/sqlite-store.ts": "d3254ad65211198dee23bb071c97308497228d4c4fab9f43c4727f289ff06732",
+    "src/memory/knowledge/state.ts": "b7bdf69e3acf022413f212920e801693e1fda2fde3af88b33f8ab1c3d2e0ae3e",
+    "src/memory/knowledge/lifecycle.ts": "e6011f7514efc084ecf5be9a70113793b7c707c47462194221cf840ff6462bcb",
+    "src/memory/knowledge/evidence.ts": "d6ddff8a780d3541c92a5f90eb26e5debc2090284e7df90d20e2002f69c0a012",
+    "src/memory/knowledge/expand.ts": "e4d49f94b71ca01ee905565ef2ab423b0bc32ab34d999aa3454ea056da3d23c3",
+    "src/memory/knowledge/association-lifecycle.ts": "2f321b0b6f8f9450723e839c9e2ad2d1903d705d6840dfb50cb696990c1c7ac5"
+  },
+  "liveProviderRequests": 0,
+  "productionDatabasesTouched": 0
+}

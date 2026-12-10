@@ -114,6 +114,57 @@ export class KnowledgeState {
     );
   }
 
+  /** Audit offsets and selected records for the SQLite adapter, without a global snapshot. */
+  persistenceCursor(slot?: SlotRef): {
+    transitions: number;
+    corrections: number;
+  } {
+    return {
+      transitions:
+        slot === undefined
+          ? 0
+          : (this.#transitions.get(slotKey(slot))?.length ?? 0),
+      corrections: this.#corrections.length,
+    };
+  }
+
+  persistenceSlice(
+    selection: {
+      readonly slot?: SlotRef;
+      readonly claimIds: readonly string[];
+      readonly eventIds: readonly string[];
+    },
+    cursor: { transitions: number; corrections: number },
+  ): KnowledgeStateSnapshot {
+    const key =
+      selection.slot === undefined ? undefined : slotKey(selection.slot);
+    return {
+      bindings:
+        key === undefined
+          ? []
+          : (this.#bindings.get(key) ?? []).map(cloneBinding),
+      claims: [...new Set(selection.claimIds)].flatMap((id) => {
+        const claim = this.claim(id);
+        return claim ? [claim] : [];
+      }),
+      events: [...new Set(selection.eventIds)].flatMap((id) => {
+        const event = this.event(id);
+        return event ? [event] : [];
+      }),
+      transitions:
+        key === undefined
+          ? []
+          : (this.#transitions.get(key) ?? [])
+              .slice(cursor.transitions)
+              .map(cloneTransition),
+      corrections: this.#corrections
+        .slice(cursor.corrections)
+        .map(cloneCorrection),
+      contestedSlotKeys:
+        key !== undefined && this.#contested.has(key) ? [key] : [],
+    };
+  }
+
   history(slot: SlotRef): readonly Binding[] {
     const items = this.#bindings.get(slotKey(slot)) ?? [];
     return items.map(cloneBinding).sort(compareBindings);
@@ -392,8 +443,7 @@ export class KnowledgeState {
     );
     if (
       decision.cardinality === "single" &&
-      (openAfter.length > 1 ||
-        (!historicalInsertion && openAfter.length !== 1))
+      (openAfter.length > 1 || (!historicalInsertion && openAfter.length !== 1))
     ) {
       throw new KnowledgeModelError(
         "invalid_input",

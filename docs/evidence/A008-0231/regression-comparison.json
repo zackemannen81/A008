@@ -1,0 +1,72 @@
+{
+  "task": "A008-0231",
+  "baselineReference": "docs/evidence/A008-0229/regression-comparison.json (candidate 3cde81a; integrated at 881c788)",
+  "baselineCounts": {
+    "tests": 910,
+    "pass": 890,
+    "fail": 20
+  },
+  "candidateBroadRun": {
+    "tests": 917,
+    "pass": 896,
+    "fail": 21,
+    "failures": [
+      "A008-0140 completed answer reports post-output memory failure independently",
+      "Platform V3 client validates every contract operation and preserves injected credentials",
+      "Luna semantic retrieval and extraction omit unsupported temperature through ACME",
+      "memory prompt exposes bounded semantic identity while stripping runtime control fields",
+      "empty memory uses the same envelope and malformed projections fail closed",
+      "CLI keeps explicit --system distinct from fallback across model changes",
+      "real host HTTP surface preserves auth, runtime validation, payloads and binary boundaries",
+      "P2/A29: operation policy snapshots, old client saves and settings v3 preserve independent edge defaults",
+      "A008-0173: known file gains a property, reinforces once, changes state and survives SQLite reopen",
+      "compiled memory-loop benchmark proves read-answer-commit-reread",
+      "platform admin CLI lists, reads and cancels one real-host run without retrying",
+      "ADR 0055: history-only reads, process crash, replacement and reviewed effects preserve the durable session",
+      "normal sidebar chats isolate tools and share runtime; navigation and disconnect leave two accepted runs alive",
+      "projects and conversations run concurrently and keep seeded history singular",
+      "minimal docs-first uses the compact template",
+      "v1 inventory names every literal HTTP dispatch route and every templated route has a host dispatcher",
+      "platform V3 exports strict bounded durable resource contracts",
+      "exhausted invalid JSON creates safe source-backed state only with durable journal authorization",
+      "invalid reference from provider cannot be accepted, even if fallback can use real evidence",
+      "V2 tool approval executes once and live revoke denies pending work",
+      "A008-0139 detach denies pending approval and resume cannot resurrect it"
+    ]
+  },
+  "reproducedBaselineFailureNames": [
+    "Platform V3 client validates every contract operation and preserves injected credentials",
+    "Luna semantic retrieval and extraction omit unsupported temperature through ACME",
+    "memory prompt exposes bounded semantic identity while stripping runtime control fields",
+    "empty memory uses the same envelope and malformed projections fail closed",
+    "CLI keeps explicit --system distinct from fallback across model changes",
+    "real host HTTP surface preserves auth, runtime validation, payloads and binary boundaries",
+    "P2/A29: operation policy snapshots, old client saves and settings v3 preserve independent edge defaults",
+    "A008-0173: known file gains a property, reinforces once, changes state and survives SQLite reopen",
+    "compiled memory-loop benchmark proves read-answer-commit-reread",
+    "platform admin CLI lists, reads and cancels one real-host run without retrying",
+    "ADR 0055: history-only reads, process crash, replacement and reviewed effects preserve the durable session",
+    "normal sidebar chats isolate tools and share runtime; navigation and disconnect leave two accepted runs alive",
+    "projects and conversations run concurrently and keep seeded history singular",
+    "minimal docs-first uses the compact template",
+    "v1 inventory names every literal HTTP dispatch route and every templated route has a host dispatcher",
+    "platform V3 exports strict bounded durable resource contracts",
+    "exhausted invalid JSON creates safe source-backed state only with durable journal authorization",
+    "invalid reference from provider cannot be accepted, even if fallback can use real evidence",
+    "V2 tool approval executes once and live revoke denies pending work",
+    "A008-0139 detach denies pending approval and resume cannot resurrect it"
+  ],
+  "newBroadRunFailureNames": [
+    "A008-0140 completed answer reports post-output memory failure independently"
+  ],
+  "isolatedRecheck": {
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "failures": []
+  },
+  "newFailureDisposition": "GUI child-host startup exceeded existing 8-second test deadline during parallel broad suite; same test passes isolated with no code change. Initial failed run retained in counts; no all-green claim.",
+  "newUnresolvedRegressions": [],
+  "gui": "Not rerun: no GUI code changed; root host/ACP compatibility suite exercised. Prior GUI baseline remains outside this persistence slice.",
+  "liveProviderRequests": 0
+}

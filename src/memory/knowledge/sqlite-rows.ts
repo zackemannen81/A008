@@ -25,6 +25,7 @@ interface TableRows {
 function projectSnapshot(
   namespace: string,
   snapshot: KnowledgeNamespaceSnapshot,
+  selective = false,
 ): TableRows[] {
   const tables: TableRows[] = [];
   const table = (
@@ -339,7 +340,9 @@ function projectSnapshot(
     insertRelation.add(namespace, link.from, link.to, link.relation);
   }
   const associations = snapshot.associations ?? EMPTY_ASSOCIATIONS;
-  new AssociationLifecycle().hydrate(associations);
+  // Partial views have already been validated by their domain owner. Full
+  // imports still validate the complete receipt/audit graph here.
+  if (!selective) new AssociationLifecycle().hydrate(associations);
   const insertAssociation = table(
     "A008_knowledge_association_lifecycle",
     ["namespace", "edge_key", "payload_json"],
@@ -446,13 +449,110 @@ export function updateKnowledgeSnapshot(
 ): void {
   const previous = projectSnapshot(namespace, before);
   const next = projectSnapshot(namespace, after);
+  // Selective state audits append physically but snapshots group by slot.
+  // An explicit bulk operation must compare actual physical positions, not
+  // assume the previous logical projection still has those positions. This
+  // also makes explicit persist a canonical checkpoint for older writers.
+  const stateAudit = previous.find(
+    (table) => table.name === "A008_knowledge_transitions",
+  );
+  if (!stateAudit) throw new Error("Missing state audit projection");
+  if (stateAudit.rows.length) {
+    const positions = new Map(
+      (
+        database
+          .prepare(
+            "SELECT id, seq FROM A008_knowledge_transitions WHERE namespace = ?",
+          )
+          .all(namespace) as { id: string; seq: number }[]
+      ).map((row) => [row.id, row.seq]),
+    );
+    const idIndex = stateAudit.columns.indexOf("id");
+    const seqIndex = stateAudit.columns.indexOf("seq");
+    for (const [i, existingRow] of stateAudit.rows.entries()) {
+      const row = [...existingRow];
+      const actual = positions.get(row[idIndex] as string);
+      if (actual !== undefined) row[seqIndex] = actual;
+      stateAudit.rows[i] = row;
+    }
+  }
   const deltas = next.map((table, i) => ({
     table,
     oldRows: groups(previous[i]!),
     newRows: groups(table),
   }));
+  applyDeltas(database, deltas);
+}
+
+interface TableDelta {
+  table: TableRows;
+  oldRows: Map<string, Row[]>;
+  newRows: Map<string, Row[]>;
+}
+
+/** Coalesce first-before/final-after per key, then apply one ordered write set.
+ * Audit tails append using physical sequence numbers; their generated IDs are
+ * domain-owned and need not equal a row's position (including after imports). */
+export function updateKnowledgeSlices(
+  database: BetterSqliteDatabase,
+  namespace: string,
+  slices: readonly {
+    before: KnowledgeNamespaceSnapshot;
+    after: KnowledgeNamespaceSnapshot;
+  }[],
+  sequenceStarts: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const deltas: TableDelta[] = [];
+  const seen: Set<string>[] = [];
+  const sequences = new Map(sequenceStarts);
+  for (const slice of slices) {
+    const previous = projectSnapshot(namespace, slice.before, true);
+    const next = projectSnapshot(namespace, slice.after, true);
+    for (const [i, table] of next.entries()) {
+      const seq = table.columns.indexOf("seq");
+      if (seq >= 0 && table.rows.length) {
+        let last = sequences.get(table.name);
+        if (last === undefined)
+          throw new Error(`Missing audit cursor for ${table.name}`);
+        for (const [row, existingRow] of table.rows.entries()) {
+          const values = [...existingRow];
+          values[seq] = ++last;
+          table.rows[row] = values;
+        }
+        sequences.set(table.name, last);
+      }
+      const previousTable = previous[i];
+      if (!previousTable) throw new Error("Missing previous row projection");
+      const oldRows = groups(previousTable);
+      const newRows = groups(table);
+      const delta = (deltas[i] ??= {
+        table,
+        oldRows: new Map(),
+        newRows: new Map(),
+      });
+      const touched = (seen[i] ??= new Set());
+      for (const key of new Set([...oldRows.keys(), ...newRows.keys()])) {
+        if (!touched.has(key)) {
+          touched.add(key);
+          const old = oldRows.get(key);
+          if (old) delta.oldRows.set(key, old);
+        }
+        const nextRows = newRows.get(key);
+        if (nextRows) delta.newRows.set(key, nextRows);
+        else delta.newRows.delete(key);
+      }
+    }
+  }
+  applyDeltas(database, deltas);
+  return sequences;
+}
+
+function applyDeltas(
+  database: BetterSqliteDatabase,
+  deltas: readonly TableDelta[],
+): void {
   // Child removals precede parent removals (entity labels have a foreign key).
-  for (let i = next.length - 1; i >= 0; i--) {
+  for (let i = deltas.length - 1; i >= 0; i--) {
     const { table, oldRows, newRows } = deltas[i]!;
     const where = table.keys.map((key) => `${key} = ?`).join(" AND ");
     let remove: Statement<Value[]> | undefined;
@@ -465,7 +565,7 @@ export function updateKnowledgeSnapshot(
     }
   }
   // Parents are inserted before children. Unchanged rows never execute SQL.
-  for (let i = 0; i < next.length; i++) {
+  for (let i = 0; i < deltas.length; i++) {
     const { table, oldRows, newRows } = deltas[i]!;
     const mutable = table.columns.filter(
       (column) => !table.keys.includes(column),

@@ -1,6 +1,7 @@
 import {
   insertKnowledgeSnapshot,
   updateKnowledgeSnapshot,
+  updateKnowledgeSlices,
 } from "./sqlite-rows.js";
 import {
   AssociationLifecycle,
@@ -165,6 +166,39 @@ export class SqliteKnowledgeStore {
     return this.database.transaction(operation).immediate();
   }
 
+  auditSequences(): Map<string, number> {
+    this.requireOpen();
+    return new Map(
+      [
+        "A008_knowledge_transitions",
+        "A008_knowledge_lifecycle_transitions",
+        "A008_knowledge_association_transitions",
+      ].map((table) => [
+        table,
+        (
+          this.database
+            .prepare(
+              `SELECT COALESCE(MAX(seq), 0) AS n FROM ${table} WHERE namespace = ?`,
+            )
+            .get(this.namespace) as { n: number }
+        ).n,
+      ]),
+    );
+  }
+
+  updateSlices(
+    slices: readonly {
+      before: KnowledgeNamespaceSnapshot;
+      after: KnowledgeNamespaceSnapshot;
+    }[],
+    sequences: ReadonlyMap<string, number>,
+  ): Map<string, number> {
+    this.requireOpen();
+    return this.atomic(() =>
+      updateKnowledgeSlices(this.database, this.namespace, slices, sequences),
+    );
+  }
+
   constructor(options: SqliteKnowledgeStoreOptions) {
     this.clock = options.clock ?? (() => new Date().toISOString());
     this.filename = requireNonEmpty(options.filename, "SQLite filename");
@@ -281,7 +315,7 @@ export class SqliteKnowledgeStore {
     const transitions = this.database
       .prepare(
         `SELECT payload_json FROM A008_knowledge_transitions
-         WHERE namespace = ? ORDER BY seq, id`,
+         WHERE namespace = ? ORDER BY MIN(seq) OVER (PARTITION BY slot_key), seq, id`,
       )
       .all(this.namespace) as PayloadRow[];
     const claims = this.database

@@ -268,6 +268,27 @@ export class AssociationLifecycle {
     });
   }
 
+  persistenceCursor(): number {
+    return this.#transitions.length;
+  }
+
+  persistenceSlice(
+    edgeKey: string,
+    occurrenceId: string | undefined,
+    cursor: number,
+  ): AssociationSnapshot {
+    const record = this.#records.get(edgeKey);
+    const receipt =
+      occurrenceId === undefined
+        ? undefined
+        : this.#receipts.get(JSON.stringify([occurrenceId, edgeKey]));
+    return structuredClone({
+      records: record === undefined ? [] : [record],
+      receipts: receipt === undefined ? [] : [receipt],
+      transitions: this.#transitions.slice(cursor),
+    });
+  }
+
   adjustAttraction(
     edgeKey: string,
     input: {
@@ -436,8 +457,7 @@ export class AssociationLifecycle {
       ...identity,
       key: edgeKey,
       lifecycle,
-      attraction:
-        previous?.attraction ?? neutralAttraction(at, creation),
+      attraction: previous?.attraction ?? neutralAttraction(at, creation),
     };
     validateRecord(record);
     const kind = previous ? "reinforced" : "created";
