@@ -14,6 +14,7 @@ reviewed replacement charter and resolved trust boundary.
 
 | Proposal | Status | Current relationship |
 | --- | --- | --- |
+| [`baseline-regression-fixtures-0229.md`](baseline-regression-fixtures-0229.md) | Proposed | Existing broad-suite failures reproduced on a417712 during A008-0229; exact comparison is retained, no unrelated repair in the replacement task. |
 | [`remove-project-chat-with-main-chat-confirmation.md`](remove-project-chat-with-main-chat-confirmation.md) | Paused as A008-0210 | Main-chat-only confirmation remains blocked on a host-verifiable identity/authorization boundary. |
 | [`project-open-create-delete-actions.md`](project-open-create-delete-actions.md) | Stopped/superseded by allocated A008-0214 | Original root/main-chat, worktree lifecycle and project-unlink proposal; inactive pending a reviewed replacement charter and resolved trust boundary. |
 | [`semantic-model-parity-fixture.md`](semantic-model-parity-fixture.md) | Proposed | Configure the independent semantic model in the Luna parity fixture; not a change to provider defaults and not an active task. |

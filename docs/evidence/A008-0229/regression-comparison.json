@@ -1,0 +1,95 @@
+{
+  "task": "A008-0229",
+  "date": "2026-12-10",
+  "candidateSource": "3cde81a",
+  "baselineSource": "a417712",
+  "boundary": "Local synthetic core/GUI suites; shared installed dependencies; no live provider calls",
+  "core": {
+    "baseline": {
+      "tests": 899,
+      "passed": 870,
+      "failed": 29,
+      "failures": [
+        "Platform V3 client validates every contract operation and preserves injected credentials",
+        "Luna semantic retrieval and extraction omit unsupported temperature through ACME",
+        "compiled ACP process commits a user assertion and rereads it on the next prompt",
+        "memory prompt exposes bounded semantic identity while stripping runtime control fields",
+        "empty memory uses the same envelope and malformed projections fail closed",
+        "CLI two-turn chat commits a user assertion and projects it next turn",
+        "CLI keeps explicit --system distinct from fallback across model changes",
+        "interactive chat uses the injected shared transport",
+        "interactive reasoning is display-only and absent from the next request",
+        "real host HTTP surface preserves auth, runtime validation, payloads and binary boundaries",
+        "P2/A29: operation policy snapshots, old client saves and settings v3 preserve independent edge defaults",
+        "A008-0173: known file gains a property, reinforces once, changes state and survives SQLite reopen",
+        "compiled memory-loop benchmark proves read-answer-commit-reread",
+        "platform admin CLI lists, reads and cancels one real-host run without retrying",
+        "A008-0199 real process checkpoint recovery: continue-110-rounds",
+        "ADR 0055: history-only reads, process crash, replacement and reviewed effects preserve the durable session",
+        "normal sidebar chats isolate tools and share runtime; navigation and disconnect leave two accepted runs alive",
+        "projects and conversations run concurrently and keep seeded history singular",
+        "A008-0218 durable reducer invalid-json without pressure checkpoints or tool replay",
+        "A008-0218 durable reducer process-loss without pressure checkpoints or tool replay",
+        "minimal docs-first uses the compact template",
+        "v1 inventory names every literal HTTP dispatch route and every templated route has a host dispatcher",
+        "platform V3 exports strict bounded durable resource contracts",
+        "exhausted invalid JSON creates safe source-backed state only with durable journal authorization",
+        "invalid reference from provider cannot be accepted, even if fallback can use real evidence",
+        "real host/ACP controls save, repair overflow, enforce ownership and timeout, and persist across restart",
+        "durable reduction exhaustion resumes the same completed work without replay",
+        "V2 tool approval executes once and live revoke denies pending work",
+        "A008-0139 detach denies pending approval and resume cannot resurrect it"
+      ]
+    },
+    "candidate": {
+      "tests": 910,
+      "passed": 890,
+      "failed": 20,
+      "failures": [
+        "Platform V3 client validates every contract operation and preserves injected credentials",
+        "Luna semantic retrieval and extraction omit unsupported temperature through ACME",
+        "memory prompt exposes bounded semantic identity while stripping runtime control fields",
+        "empty memory uses the same envelope and malformed projections fail closed",
+        "CLI keeps explicit --system distinct from fallback across model changes",
+        "real host HTTP surface preserves auth, runtime validation, payloads and binary boundaries",
+        "P2/A29: operation policy snapshots, old client saves and settings v3 preserve independent edge defaults",
+        "A008-0173: known file gains a property, reinforces once, changes state and survives SQLite reopen",
+        "compiled memory-loop benchmark proves read-answer-commit-reread",
+        "platform admin CLI lists, reads and cancels one real-host run without retrying",
+        "ADR 0055: history-only reads, process crash, replacement and reviewed effects preserve the durable session",
+        "normal sidebar chats isolate tools and share runtime; navigation and disconnect leave two accepted runs alive",
+        "projects and conversations run concurrently and keep seeded history singular",
+        "minimal docs-first uses the compact template",
+        "v1 inventory names every literal HTTP dispatch route and every templated route has a host dispatcher",
+        "platform V3 exports strict bounded durable resource contracts",
+        "exhausted invalid JSON creates safe source-backed state only with durable journal authorization",
+        "invalid reference from provider cannot be accepted, even if fallback can use real evidence",
+        "V2 tool approval executes once and live revoke denies pending work",
+        "A008-0139 detach denies pending approval and resume cannot resurrect it"
+      ]
+    },
+    "newFailureNames": []
+  },
+  "gui": {
+    "baseline": {
+      "tests": 237,
+      "passed": 234,
+      "failed": 3,
+      "failures": [
+        "graph clusters neighbour records by primary domain around a hub",
+        "real host: a second client observes the run after the first is closed",
+        "Projects wizard renders New, Recent and continuity controls"
+      ]
+    },
+    "candidate": {
+      "tests": 237,
+      "passed": 235,
+      "failed": 2,
+      "failures": [
+        "graph clusters neighbour records by primary domain around a hub",
+        "Projects wizard renders New, Recent and continuity controls"
+      ]
+    },
+    "newFailureNames": []
+  }
+}

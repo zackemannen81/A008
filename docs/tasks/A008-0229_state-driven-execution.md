@@ -2,7 +2,7 @@
 
 Task ID: A008-0229
 Parent Task: None
-Status: Ready
+Status: Complete
 Owner: Codex (operator/implementation), direction owner Rickard
 Created: 2026-12-10
 Last updated: 2026-12-10
@@ -95,16 +95,16 @@ Contract: `docs/PROJECT_BRIEF.md`, revision
 
 ### Minimum Verification Gates
 
-- [ ] Root build/typecheck and changed protocol/client/GUI build/typecheck.
-- [ ] State transition, stale revision, evidence validity and idempotent callback tests.
-- [ ] Real local SQLite transaction rollback and process-replacement scenario.
-- [ ] Long tool-heavy run with exact request measurement, stable task constraints,
+- [x] Root build/typecheck and changed protocol/client/GUI build/typecheck.
+- [x] State transition, stale revision, evidence validity and idempotent callback tests.
+- [x] Real local SQLite transaction rollback and process-replacement scenario.
+- [x] Long tool-heavy run with exact request measurement, stable task constraints,
   negative evidence, blocker retention and no completed-effect replay.
-- [ ] Dependency success/failure/unknown/cancellation and permission tests.
-- [ ] Legacy checkpoint, native Responses and supported CLI/ACP/GUI regressions.
-- [ ] Baseline/candidate comparison with the same objective and acceptance oracle.
-- [ ] Bounded live provider acceptance using the approved route and recorded price.
-- [ ] Final necessity/scope review, docs/link checks, template equality and diff check.
+- [x] Dependency success/failure/unknown/cancellation and permission tests.
+- [x] Legacy checkpoint, native Responses and supported CLI/ACP/GUI regressions.
+- [x] Baseline/candidate comparison with the same objective and acceptance oracle.
+- [x] Bounded live provider acceptance using the approved route and recorded price.
+- [x] Final necessity/scope review, docs/link checks, template equality and diff check.
 
 ### Verification Budget
 
@@ -196,8 +196,8 @@ Ordered delivery:
 - [x] Allocate A008-0229 on main; publish before Ready.
 - [x] Record draft charter, ownership matrix, delivery order and concrete decision replacement.
 - [x] Owner approves the recorded contradiction resolution (2026-12-10).
-- [ ] Adopt decision child and resolve ACME fit through executable verification.
-- [ ] Freeze and implement the complete A008 charter, run gates and finalize.
+- [x] Adopt decision child and resolve ACME fit through executable verification.
+- [x] Freeze and implement the complete A008 charter, run gates and finalize.
 
 Source inspection only so far; no executable integration-fit proof, model call,
 runtime test or new runtime implementation is claimed. Draft verification cannot
@@ -261,3 +261,27 @@ credentials only; resolve current price and reserve before dispatch. No calls ye
 
 - Installed ACME fit: PASS (local package, no live request).
 - A008-0230 archived Complete; parent design and necessity reviewed before Ready.
+
+## Live verification reservation — 2026-12-10
+
+Route: existing approved NVIDIA Nemotron nvidia/nemotron-3.5-lightning-30b-a3b, direct NVIDIA adapter at integrate.api.nvidia.com. Existing NVIDIA_API_KEY in ignored .env.local is used without modification. Official model page https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b confirms Free Endpoint Available (checked 2026-12-10). No paid fallback or partner endpoint. Monetary reservation 0 SEK for the free endpoint; inherited 10 SEK ceiling unchanged. Aggregate physical-attempt ceiling 10, input bounded conservatively by at most 16384 serialized UTF-8 bytes per request, max output 4096 tokens, timeout 120 seconds. Sequential synthetic baseline/candidate tool task, expected 7 calls. All attempts counted before network dispatch; provider token usage retained without prompts, responses or credentials. Accounting: docs/evidence/A008-0229/live-comparison.json.
+
+## Implementation progress — 2026-12-10
+
+ADR 0065 is implemented for new product runs. Published ACME core 0.1.7 supplies pure state preparation; no ACME source modification, task or release is required. Existing owner manifest edits remain untouched. State and source bindings commit through the existing PlatformStore transaction. Legacy reducer checkpoints retain their path; the oversized observational-fallback shortcut now proceeds through the existing bounded reducer/resume handling rather than throwing before it. This small compatibility repair is required by the frozen migration gate.
+
+Focused state, SQLite and real-process tests pass, including 110 rounds, a process replacement after round 55, historical evidence retrieval after replacement, no completed-effect replay, nested batch receipts, permissions/budget/cancellation, and native Responses stream/non-stream identity. Broad regression tests are being compared to a detached a417712 baseline; no all-green repository claim.
+
+Live accounting is exhausted at 10/10 physical calls, 0 SEK on the documented free endpoint. Initial legacy and state cases both failed exact answer formatting after one read. A clarified candidate retry passed. The baseline/candidate model-quality comparison is inconclusive; no live quality, latency or cost advantage is claimed. Deterministic fixtures independently verify equivalent outcomes and removal of reducer calls. The earlier Draft/approval and zero-call notes above are historical staging records, superseded by this progress and final evidence.
+
+## Final verification and closure — 2026-12-10
+
+Implementation commit: 3cde81a. Root/protocol/client and GUI production builds pass. Focused state/legacy/native-wire/SQLite acceptance is 85/85; targeted ACP/Stage 4 compatibility is 10/10. Real host completes 110 reads, process replacement after read 55 and evidence lookup after read 60 without replay; wire samples at rounds 25/50/75/100 are 19649/19649/19652/19650 bytes. Actual selected-tool create/read batch and process-loss write-once scenarios pass.
+
+Full final core: 890/910 pass (20 failures); detached a417712 baseline: 870/899 (29 failures). GUI: 235/237 vs baseline 234/237. Every remaining failure name reproduces on the baseline. Compatibility gates are satisfied for the changed surfaces; this does not assert an all-green repository. Existing unrelated failures are listed in docs/evidence/A008-0229/regression-comparison.json and routed to a non-active backlog proposal. Initial projection-order regressions were fixed and reverified.
+
+Controlled comparison reaches the same independently asserted 110-read result in both modes: legacy 222 fixture model calls including 110 reducers, candidate 112 calls and zero reducers. Maximum serialized request objects are 2040 vs 9389 bytes respectively; this proves bounded execution bookkeeping, not universal prompt savings. Final long recovery fixture retains its blocker at 18945 maximum/final request bytes. Live candidate acceptance passed, but the first legacy/candidate exact-format comparison failed and remains inconclusive for quality. All 10 attempts remain recorded: 15139 input / 1994 output tokens, maximum 6694 request bytes, 0 SEK documented free endpoint. No further live budget remains.
+
+Final necessity review: implemented changes serve the frozen PC-LF-03/04/05/07/08/09/10 arguments under accepted ADR 0065. A008 keeps scheduling, meanings, predicates, permission, semantic memory and persistence. Pure ACME preparation passed executable fit; no generic gap warranted an ACME task or release. No unrelated runtime repair is included. Operational evidence is retained activity with existing truncation, candidate notes are not verified knowledge, and in-flight/opaque external effects are never automatically replayed.
+
+Decision child A008-0230 is Complete and integrated; prerequisite pause is discharged. A008-0228 integration journal closure remains preserved. Owning system/status/memory/map documentation is updated. This record is copied unchanged to docs/finished/A008-0229_state-driven-execution.md, handoff written, CURRENT_TASK restored byte-identically from its template before push. Operator integration uses fast-forward main and appends the signed journal on merge. No frozen goal, scope, DoD or minimum gate was weakened; historical Draft/approval staging notes above are superseded by this closure.

@@ -9,6 +9,10 @@ credentials, and private source material do not belong in this collection.
 
 ## Records
 
+- [A008-0229 execution verification](A008-0229/README.md), with safe live-call
+  accounting and baseline/candidate regression comparison; see the record's
+  explicit limits on model-quality and performance claims.
+
 - [A008-0118_acme-runtime-v2-go.md](A008-0118_acme-runtime-v2-go.md), with
   [Muse/`oldschool` retrieval](A008-0118_muse-oldschool-retrieval.png),
   [Luna image](A008-0118_luna-image.png),

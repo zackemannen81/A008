@@ -5,9 +5,9 @@ Member state: required. Every member declares a `Status:` line.
 
 Latest research handoff: [A008-0228](A008-0228.md) — database behavior and ownership review; non-authoritative research only.
 
-Latest implementation handoff: [A008-0225](A008-0225.md) — terminal workflow receipts and guarded host restart; integrated in PR #161. See `CURRENT_STATUS.md` for the verification boundary and remaining acceptance work.
+Latest implementation handoff: [A008-0229](A008-0229.md) — state-driven replacement; Complete with A008-0230 decision child, verification and explicit baseline/live comparison limits.
 
-Latest broad host/session evidence: [A008-0224](A008-0224.md) — 81/87 before the final merge, with six failures; no post-merge rerun is recorded.
+Latest broad verification: [A008-0229 evidence](../evidence/A008-0229/README.md) — core 890/910, GUI 235/237; all remaining failure names reproduced on a417712 baseline. Task-specific 85/85 and targeted compatibility 10/10 pass.
 
 Latest specification handoff: [A008-0159](A008-0159.md) — platform v1.2,
 model-aware delegated verification budgets and aligned working rules;

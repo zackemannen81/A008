@@ -7,8 +7,11 @@ projection the continuity mechanism for new versioned runs. It is not a second
 semantic memory or knowledge lifecycle. Runtime observations and candidate
 interpretations do not automatically become permanent knowledge; existing
 post-output processing and label-only retrieved-memory projection retain ownership.
-Legacy reducer checkpoints retain their established recovery rules. Implementation
-and verification belong to A008-0229, not this architectural clarification.
+Legacy reducer checkpoints retain their established recovery rules. A008-0229
+implements this boundary with pure ACME state validation and the existing A008
+PlatformStore transaction. Candidate execution notes remain run-local; retained
+terminal activity is retrieved by source reference, not semantic retrieval.
+See SYSTEMDOC and the A008-0229 evidence record for implementation limits.
 
 ### Runtime projection clarification (A008-0216, 2026-10-25)
 

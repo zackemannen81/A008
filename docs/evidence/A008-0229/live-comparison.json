@@ -1,0 +1,210 @@
+{
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "priceBasis": "https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b",
+  "priceChecked": "2026-12-10",
+  "freeEndpoint": true,
+  "monetaryReservationSEK": 0,
+  "attempts": [
+    {
+      "case": "legacy",
+      "requestBytes": 1173,
+      "started": "2026-12-10T10:46:20.977Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 227,
+        "completion_tokens": 1800,
+        "total_tokens": 2027,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 1800
+        }
+      }
+    },
+    {
+      "case": "legacy",
+      "requestBytes": 4657,
+      "started": "2026-12-10T10:46:38.030Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1229,
+        "completion_tokens": 31,
+        "total_tokens": 1260,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "legacy",
+      "requestBytes": 5656,
+      "started": "2026-12-10T10:46:38.621Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1479,
+        "completion_tokens": 27,
+        "total_tokens": 1506,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "legacy",
+      "requestBytes": 6298,
+      "started": "2026-12-10T10:46:39.078Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1625,
+        "completion_tokens": 7,
+        "total_tokens": 1632,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "state-driven",
+      "requestBytes": 5445,
+      "started": "2026-12-10T10:47:55.210Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1518,
+        "completion_tokens": 31,
+        "total_tokens": 1549,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "state-driven",
+      "requestBytes": 6414,
+      "started": "2026-12-10T10:47:55.845Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1812,
+        "completion_tokens": 27,
+        "total_tokens": 1839,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "state-driven",
+      "requestBytes": 6636,
+      "started": "2026-12-10T10:47:56.425Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1937,
+        "completion_tokens": 7,
+        "total_tokens": 1944,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "state-driven",
+      "requestBytes": 5503,
+      "started": "2026-12-10T10:48:18.790Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1535,
+        "completion_tokens": 31,
+        "total_tokens": 1566,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "state-driven",
+      "requestBytes": 6472,
+      "started": "2026-12-10T10:48:19.546Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1827,
+        "completion_tokens": 27,
+        "total_tokens": 1854,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "case": "state-driven",
+      "requestBytes": 6694,
+      "started": "2026-12-10T10:48:20.079Z",
+      "status": "200",
+      "usage": {
+        "prompt_tokens": 1950,
+        "completion_tokens": 6,
+        "total_tokens": 1956,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ],
+  "cases": [
+    {
+      "mode": "legacy",
+      "accepted": false,
+      "effects": 1,
+      "modelCalls": 4,
+      "elapsedMs": 18422,
+      "errorClass": "AssertionError"
+    },
+    {
+      "mode": "state-driven",
+      "accepted": false,
+      "effects": 1,
+      "modelCalls": 3,
+      "elapsedMs": 1557,
+      "errorClass": "AssertionError"
+    },
+    {
+      "mode": "state-driven",
+      "accepted": true,
+      "effects": 1,
+      "modelCalls": 3,
+      "elapsedMs": 1619
+    }
+  ],
+  "lastAnswerCheck": {
+    "mode": "state-driven",
+    "length": 8,
+    "exact": true,
+    "numericOracle": true
+  }
+}

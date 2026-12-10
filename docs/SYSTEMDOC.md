@@ -1,5 +1,59 @@
 # System Document — aktuell implementation
 
+## State-driven execution — A008-0229 (ADR 0065)
+
+New product runs use A008-owned structured operational state. A pure
+`@acme-engine/core@0.1.7` StateEngine validates schema, hash, identity, invariants
+and revision; A008's PlatformStore remains the sole commit/persistence owner.
+ACME domain execution and domain memory are not invoked. No database migration
+or second semantic store is introduced.
+
+Each completed provider/tool boundary commits the operational snapshot, exact
+source-to-terminal-activity bindings and recovery envelope in the existing
+lease/fence transaction. Duplicate or stale boundaries cannot advance state.
+The snapshot contains bounded observations (12), candidate notes (16), next action
+and operation outcomes (8). Explicit notes require a current revision and real
+source references. Candidate findings/hypotheses/blockers are interpretations;
+reported tool success is not proof of arbitrary task completion. Mutation or
+unknown effects advance the observation epoch; older evidence is historical.
+Operation predicates record success at execution time, never ongoing validity.
+
+Provider requests retain the original task/retrieval input and runtime-owned
+workspace locks, current state and one complete raw native tool round. The existing
+exact route/request-byte guard remains authoritative. There is no mandatory
+planner or model reducer for this version. Oversized mandatory context fails
+closed. Accumulated evidence does not enter every request: `a008_read_evidence`
+returns a 3,000-character page from existing run-scoped terminal activity through
+private IPC. This is retained historical activity, subject to existing activity
+retention/truncation, not an unlimited raw-output archive. `a008_update_execution`
+updates explicit evidence-linked candidate notes and next action; unresolved notes
+are not silently evicted. Active observations use a bounded window, while cited
+older evidence stays addressable.
+
+`a008_execute_operations` executes at most eight explicitly selected authorized
+tools in dependency order. A dependent operation starts only after its predecessors
+report completed and match their declared JSON-result predicates. Failure, unknown
+and blocked outcomes are distinct; independent operations can continue. Each real
+tool consumes the cumulative tool budget and uses normal permission/schema checks
+and the effect fence. Tool promises are awaited without intermediate model calls.
+Detached-job acknowledgement is not job completion. Cancellation and exceptions
+after dispatch preserve uncertain-effect handling; batches are never replay plans.
+A batch is checkpointed only at its completed boundary, not atomically with its
+external side effects. Nested call IDs and actual touched paths bind to existing
+activity/workspace evidence.
+
+Recovery selects the version from the saved checkpoint. Old checkpoints retain
+the legacy workflow/reducer rules below; a run cannot change format midway. New
+snapshots restore selected tools, budget consumption and state under the same
+lease, workspace and no-replay guards. Opaque native Responses continuation stays
+transient; persisted evidence excludes reasoning and opaque response items.
+Native function call/result identities remain intact. CLI, ACP, GUI host and
+external client ownership are unchanged.
+
+The earlier reducer/workflow sections below describe legacy recovery behavior
+where they differ from this version. Verification and limits:
+[A008-0229 evidence](evidence/A008-0229/README.md).
+
 ## Durable workflow progress receipt (A008-0225)
 
 `ChatSession` calls `recordSelection` for both `a008_select_tools` and `a008_update_workflow` before saving a durable continuation boundary, so each locally executed tool is backed by a terminal GUI activity event. The PlatformStore source-binding test remains strict; no synthetic receipts or replay of external effects. Worktree-root fingerprinting uses `path.relative(realpath(root), realpath(gitRoot)) === ""` for platform-aware canonical identity. The repo-root `RESTART-A008.cmd` delegates to `restart-a008.ps1` and the Node SQLite guard `check-a008-active.cjs`, which validates ownership of port 8787, refuses to interrupt active runs absent deliberate `-Force`, restarts the Node GUI host and checks HTTP availability.

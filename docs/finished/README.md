@@ -2,7 +2,7 @@
 
 Discoverability: naming convention `A008-NNNN_task-slug.md`.
 
-Latest archive: [A008-0228_database-behavior-and-ownership.md](A008-0228_database-behavior-and-ownership.md) — Complete; integrated through PR #166. Operator journal closure recorded 2026-12-10. Research only; no runtime/schema change.
+Latest implementation archive: [A008-0229_state-driven-execution.md](A008-0229_state-driven-execution.md) — Complete; bounded operational state replaces new-run reducer continuity. Decision child A008-0230 is also Complete. Verification limits are preserved in the archive and evidence.
 
 A008-0220 remains Complete (local integration); that implementation is present in the current main baseline, but its archive status is not a post-merge acceptance result.
 

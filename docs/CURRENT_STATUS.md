@@ -1,14 +1,30 @@
 # Current Status — A008
 
-## A008-0229 — state-driven execution planning (2026-12-10; Draft)
+## A008-0229 — state-driven execution (2026-12-10)
 
-The owner requested implementation of the state-driven execution proposal.
-The [charter and staged plan](tasks/A008-0229_state-driven-execution.md) records
-the proposed ownership, reuse choices, acceptance gates and the conflict with
-ADR 0063/0064's mandatory reducer lifecycle. The owner approved the replacement on 2026-12-10. A008-0230 adopted ADR 0065;
-A008-0229 now resumes executable fit and implementation. No new runtime behavior
-is claimed by the decision-only child.
-ACME's state preparation is a reuse candidate, not an adopted persistence owner.
+New product runs replace mandatory model-reducer continuity with bounded,
+revisioned operational state and selective context under ADR 0065. A008 owns
+task meaning, predicates, tools, permissions and durable commit; published ACME
+core 0.1.7 supplies pure state preparation in addition to existing model execution.
+No ACME source modification or release was needed. Legacy checkpoints retain
+their original recovery format and safeguards.
+
+Explicit selected-tool dependency batches advance without intermediate model
+calls; retained evidence is addressable through run-scoped lookup. Process loss
+restores only committed boundaries under existing workspace/lease/effect checks.
+There is no automatic replay of uncertain external work. Model interpretations
+remain candidates, and operation predicates do not certify arbitrary task success.
+
+Verification: 85 focused checks and 10 targeted compatibility checks pass; actual
+host verification includes 110 rounds, child replacement and retained-evidence
+lookup without replay. The controlled fixture removes reducer calls but does not
+prove smaller prompts or better model quality. Small synthetic live candidate
+acceptance passed; the first baseline/candidate format checks failed and the live
+quality comparison remains inconclusive. Broad repository suites contain existing
+failures, compared against a417712 rather than represented as all green.
+See [evidence and limits](evidence/A008-0229/README.md),
+[charter](tasks/A008-0229_state-driven-execution.md) and
+[handoff](handoffs/A008-0229.md).
 
 ## A008-0228 — database behavior and ownership review (2026-12-09; Complete, integrated)
 

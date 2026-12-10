@@ -22,6 +22,16 @@ A008/
 
 ## Runtime source
 
+`core/operational-state.ts` owns A008's versioned operational schema, pure ACME
+state preparation, explicit notes, evidence freshness, dependency predicates and
+selective projection. ChatSession/continuation own dispatch and recovery format;
+PlatformStore extends its existing transaction/source bindings for operational
+revisions and retained-evidence lookup. No new database owner is introduced.
+`test/operational-execution.test.ts` verifies the state, comparison, native wire
+and batch gates; platform tests cover SQLite and real process replacement.
+`scripts/verify-state-driven-execution.mjs` is the opt-in bounded synthetic live
+harness, with safe accounting under `docs/evidence/A008-0229/`.
+
 `core/runtime-tool-context.ts` owns per-run schema selection/catalog projection;
 `core/current-scope.ts` bounds recent dialogue excerpts. The embedded ACME
 `providers/acme/responses-continuation.ts` carries native opaque continuation items

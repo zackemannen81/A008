@@ -1,5 +1,10 @@
 # Task Charters
 
+Current completion: [A008-0229](A008-0229_state-driven-execution.md) — Complete;
+state-driven execution replacement under completed A008-0230 / ADR 0065.
+[Archive](../finished/A008-0229_state-driven-execution.md),
+[handoff](../handoffs/A008-0229.md), [evidence](../evidence/A008-0229/README.md).
+
 Discoverability: naming convention `A008-NNNN_task-slug.md`.
 Member state: required. Every member declares a `Status:` line.
 
