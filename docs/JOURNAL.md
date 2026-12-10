@@ -2927,3 +2927,18 @@ Added semantic retrieval necessity (`retrieve`), bounded narrow scope labels, ex
 - Extended the invalid-JSON host regression with short lease renewals, a deliberate wait before Resume and a fence consistency assertion.
 - No user database, prior activity or provider configuration changed. See [handoff](handoffs/A008-0220.md) and [archive](finished/A008-0220_paused-reducer-lease-fence.md).
 - Signature: ChatGPT (operator/implementer)
+
+## 2026-12-10 — A008-0228 operator integration closure
+
+- Verified fetched origin/main and local main at c8a6bddd98d8712373a669cc4100ead1cf1c1c96, the PR #166 merge containing A008-0228's completed documentation review.
+- Preserved the immutable archive and original research evidence. Updated current status, archive index and handoff with the observed integration; discharged the old next-operator integration action.
+- No runtime/schema/database changes, tests or performance claims were added. The existing source-level review remains the task's verification boundary.
+- Signature: Codex (operator)
+
+## 2026-12-10 — A008-0229 identity and draft execution plan
+
+- Allocated A008-0229 on main for the owner's autonomous state-driven execution request. Draft charter: `docs/tasks/A008-0229_state-driven-execution.md`.
+- Reviewed the proposed architecture, execution discussion, A008-0227 capability report and relevant A008/ACME source contracts. ACME's pure state preparation is a candidate; A008 retains persistence, progression, tool and semantic ownership. ACME's existing modified manifests were not touched.
+- Recorded a concrete replacement for ADR 0063/0064's mandatory reducer lifecycle, preserving legacy recovery and ADR 0057's effect/workspace protections. AGENTS.md's contradiction procedure requires approval before dependent implementation; no decision child or ACME change is falsely claimed complete.
+- The parent remains Draft and CURRENT_TASK remains the empty main template. No runtime tests or live provider calls were made; implementation and all acceptance gates remain outstanding.
+- Signature: Codex (operator)

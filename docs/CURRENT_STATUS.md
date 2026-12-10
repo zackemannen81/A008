@@ -1,6 +1,16 @@
 # Current Status — A008
 
-## A008-0228 — database behavior and ownership review (2026-12-09; Complete locally)
+## A008-0229 — state-driven execution planning (2026-12-10; Draft)
+
+The owner requested implementation of the state-driven execution proposal.
+The [charter and staged plan](tasks/A008-0229_state-driven-execution.md) records
+the proposed ownership, reuse choices, acceptance gates and the conflict with
+ADR 0063/0064's mandatory reducer lifecycle. Under AGENTS.md's contradiction
+procedure, dependent implementation awaits approval of the concrete replacement
+decision in that record. No new runtime behavior or accepted ADR is claimed.
+ACME's state preparation is a reuse candidate, not an adopted persistence owner.
+
+## A008-0228 — database behavior and ownership review (2026-12-09; Complete, integrated)
 
 A008-0228 completed a bounded, documentation-only review against task-branch
 source baseline `65c75689ec3a78268a66deaad29c8551cf57485f` on
@@ -19,9 +29,10 @@ source-level questions.
 The task ID is registered in `docs/TASK_IDS.md` (A008-0228). The completed
 charter is archived at [A008-0228](finished/A008-0228_database-behavior-and-ownership.md),
 and the [handoff](handoffs/A008-0228.md) and indexes record the local outcome.
-The worker did not append `docs/JOURNAL.md`: per `docs/TASK_WORKFLOW.md` and
-`docs/handoffs/README.md`, the operator adds the signed entry on merge. No PR,
-push or merge is claimed. `docs/CURRENT_TASK.md` remains the empty template.
+The worker did not append `docs/JOURNAL.md`. Operator review on 2026-12-10
+confirmed integration through PR #166 at `c8a6bddd98d8712373a669cc4100ead1cf1c1c96`
+and added the signed integration entry. The existing immutable archive remains
+unchanged. `docs/CURRENT_TASK.md` remains the empty template on `main`.
 
 ## A008-0227 — execution-architecture capability/gap analysis (2026-12-08)
 

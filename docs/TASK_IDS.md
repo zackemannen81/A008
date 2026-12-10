@@ -241,3 +241,4 @@ never whether work is active or complete. Task state belongs in
 | A008-0226 | Theming | Rickard (operator) | 2026-12-08 | new background + theme logo (deep-space) |
 | A008-0227 | Executiondesign | Rickard (operator); A008 (Task owner)| 2026-12-08 | research and prepare for testing a new runtime execution architecture (context behaviour) |
 | A008-0228 | DatabaseWork | Rickard (operator); A008 (Task owner)| 2026-12-09 | research and documentation database behaviour and identify potential double ownership, unnessesary keeping open connection / transactions, potential improvements) |
+| A008-0229 | State-driven execution and selective runtime context | Codex (operator/implementation) | 2026-12-10 | Owner-requested autonomous development; architecture adoption, ACME reuse assessment, bounded implementation and acceptance; charter remains Draft pending the recorded decision conflict |

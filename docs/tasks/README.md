@@ -187,3 +187,4 @@ The original charter entries below retain their historical scope and decisions; 
 
 - [A008-0106_client-api-decisions.md](A008-0106_client-api-decisions.md) - Complete; accepted next-stage decisions.
 - [A008-0176_resolved-extraction.md](A008-0176_resolved-extraction.md) — Ready; resolved extraction and structured restatement.
+- [A008-0229 — State-driven execution](A008-0229_state-driven-execution.md) — Draft; owner-requested development, ACME reuse plan and concrete ADR 0063/0064 conflict resolution awaiting approval.
