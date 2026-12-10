@@ -2,11 +2,11 @@
 
 Task ID: A008-0229
 Parent Task: None
-Status: Draft
+Status: Ready
 Owner: Codex (operator/implementation), direction owner Rickard
 Created: 2026-12-10
 Last updated: 2026-12-10
-Charter frozen at: not frozen; owner approved replacement on 2026-12-10; paused for A008-0230
+Charter frozen at: 2026-12-10 after A008-0230 and installed-package fit verification
 
 ## Task Summary
 
@@ -215,3 +215,49 @@ Charter Amendment Log: none; Draft is not frozen.
 ## Resumption — 2026-12-10
 
 Owner explicitly approved replacement and autonomous implementation. A008-0230 is Complete; ADR 0065 removes the conflict. Parent resumed Draft to finalize executable fit and design before Ready. No renewed approval is needed for the approved work.
+
+## Frozen implementation design — 2026-12-10
+
+Authority revalidated at a417712, including accepted ADR 0065. Installed ACME
+0.1.7 executable fit passes: pure state preparation creates a validated revision,
+rejects a stale revision and never invokes domain execution/memory. Compose this
+published mechanism through an A008-owned domain schema/reducer; unused domain
+memory hooks fail closed. No ACME modification is necessary for this contract,
+so no artificial ACME task or package release is introduced.
+
+New product runs select an explicit stateDrivenEnabled mode; recovery with no
+operational version retains the legacy reducer path. A versioned operational
+snapshot contains bounded observations, candidate findings/hypotheses/blockers,
+explicit operation plans and deterministic outcomes. One ACME-prepared revision
+is committed with each completed provider-tool boundary through PlatformStore's
+existing lease/fence transaction. Evidence references bind to existing durable
+terminal tool activity; lookup returns retained evidence on demand through the
+run/instance-bound private IPC. No duplicate semantic store or public API.
+
+A bounded operation batch specifies existing selected tools, dependencies and
+explicit JSON-result predicates. It dispatches through the same authorization,
+argument-validation and effect-fence path. Independent nodes continue after a
+failed dependency; dependent nodes block. Every physical tool consumes the
+existing cumulative budget. An interrupted external action remains uncertain;
+no stored batch is replayed. Atomic adoption occurs at completed batch boundaries,
+not across external side effects. Generic asynchronous tool promises are awaited
+without polling the model; externally detached jobs remain observed results unless
+their actual completion predicate is satisfied.
+
+Projection retains task intent/runtime locks, current bounded state and one
+complete native tool round, never the whole accumulated transcript. Explicit
+state updates require expected revision and existing evidence. Findings are
+model interpretations, not verified task completion; result predicates establish
+only their named operation outcomes. Mutation/unknown-effect boundaries invalidate
+prior current-evidence qualifications. Negative observations and unresolved
+blockers stay addressable and are not silently promoted or discarded. Oversized
+mandatory state or a full active plan fails closed with a bounded diagnostic.
+
+Acceptance includes a 100+ round deterministic task plus a small live baseline/
+candidate comparison, same outcome oracle. Live ceiling inherits TASK_WORKFLOW:
+10 SEK / 10 calls / 16384 input / 4096 output tokens / 120 seconds. Use an existing
+approved NVIDIA Nemotron or direct OpenAI Luna route and environment-backed
+credentials only; resolve current price and reserve before dispatch. No calls yet.
+
+- Installed ACME fit: PASS (local package, no live request).
+- A008-0230 archived Complete; parent design and necessity reviewed before Ready.
