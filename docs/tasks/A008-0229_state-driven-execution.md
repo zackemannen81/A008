@@ -2,7 +2,7 @@
 
 Task ID: A008-0229
 Parent Task: None
-Status: Paused
+Status: Draft
 Owner: Codex (operator/implementation), direction owner Rickard
 Created: 2026-12-10
 Last updated: 2026-12-10
@@ -211,3 +211,7 @@ Child tasks: none allocated; no ACME changes made.
 Resume condition: approval of the quoted bounded replacement decision.
 CURRENT_TASK remains the empty template on main; this record owns the proposed work.
 Charter Amendment Log: none; Draft is not frozen.
+
+## Resumption — 2026-12-10
+
+Owner explicitly approved replacement and autonomous implementation. A008-0230 is Complete; ADR 0065 removes the conflict. Parent resumed Draft to finalize executable fit and design before Ready. No renewed approval is needed for the approved work.

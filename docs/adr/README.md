@@ -4,6 +4,11 @@ Senast uppdaterat: 2026-10-01, A008-0207 preflight.
 
 ## Aktiva beslut
 
+ADR [0065 — State-driven execution](0065-state-driven-execution.md) is Accepted
+and replaces the mandatory incremental model-reducer lifecycle in 0063/0064
+for new versioned state-driven runs. Their legacy recovery and other boundaries
+remain applicable. Accepted 2026-12-10 under A008-0230; runtime delivery is A008-0229.
+
 | ADR | Status | Omfattning |
 | --- | --- | --- |
 | [0060 — Explicit MCP tool strictness](0060-explicit-mcp-tool-strictness.md) | Accepted | Strict som standard, server-/verktygsval och lokal validering före MCP-exekvering via ACME 0.1.7. |

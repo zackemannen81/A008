@@ -1,5 +1,15 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### State-driven execution boundary (ADR 0065, 2026-12-10)
+
+The approved replacement makes structured operational state and selective
+projection the continuity mechanism for new versioned runs. It is not a second
+semantic memory or knowledge lifecycle. Runtime observations and candidate
+interpretations do not automatically become permanent knowledge; existing
+post-output processing and label-only retrieved-memory projection retain ownership.
+Legacy reducer checkpoints retain their established recovery rules. Implementation
+and verification belong to A008-0229, not this architectural clarification.
+
 ### Runtime projection clarification (A008-0216, 2026-10-25)
 
 Model-facing retrieved items contain `label` by default. Relevant history and

@@ -2942,3 +2942,9 @@ Added semantic retrieval necessity (`retrieve`), bounded narrow scope labels, ex
 - Recorded a concrete replacement for ADR 0063/0064's mandatory reducer lifecycle, preserving legacy recovery and ADR 0057's effect/workspace protections. AGENTS.md's contradiction procedure requires approval before dependent implementation; no decision child or ACME change is falsely claimed complete.
 - The parent remains Draft and CURRENT_TASK remains the empty main template. No runtime tests or live provider calls were made; implementation and all acceptance gates remain outstanding.
 - Signature: Codex (operator)
+
+## 2026-12-10 — A008-0230 adopted execution replacement
+
+- Adopted owner-approved ADR 0065, replacing mandatory incremental reducer continuity for new versioned runs while preserving legacy recovery and existing effect/permission/memory owners.
+- Aligned product and memory authority, archived child, restored template and resumed A008-0229 Draft design verification. Documentation comparison, local links/fences and diff/template checks pass; no runtime or live call.
+- Signature: Codex (operator/implementation)

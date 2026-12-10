@@ -5,9 +5,9 @@
 The owner requested implementation of the state-driven execution proposal.
 The [charter and staged plan](tasks/A008-0229_state-driven-execution.md) records
 the proposed ownership, reuse choices, acceptance gates and the conflict with
-ADR 0063/0064's mandatory reducer lifecycle. Under AGENTS.md's contradiction
-procedure, dependent implementation awaits approval of the concrete replacement
-decision in that record. No new runtime behavior or accepted ADR is claimed.
+ADR 0063/0064's mandatory reducer lifecycle. The owner approved the replacement on 2026-12-10. A008-0230 adopted ADR 0065;
+A008-0229 now resumes executable fit and implementation. No new runtime behavior
+is claimed by the decision-only child.
 ACME's state preparation is a reuse candidate, not an adopted persistence owner.
 
 ## A008-0228 — database behavior and ownership review (2026-12-09; Complete, integrated)

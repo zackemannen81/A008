@@ -16,3 +16,5 @@ moved. Current behavior belongs in `docs/CURRENT_STATUS.md` and
 A writing worker writes its completed charter here **before** restoring
 `docs/CURRENT_TASK.md` to the template and pushing. That is how CURRENT_TASK
 stays conflict-free against `main`.
+
+- [A008-0230](A008-0230_execution-replacement-decision.md) — Complete; accepted state-driven replacement decision.

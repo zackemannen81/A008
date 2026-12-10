@@ -11,3 +11,7 @@ Missing: decision adoption, executable fit, implementation and all runtime gates
 Resume condition: A008-0230 archived Complete with accepted ADR 0065 and aligned
 product/ADR ownership documentation. No further owner approval is required within
 the already approved replacement and implementation scope.
+
+## Disposition
+
+Pause discharged 2026-12-10 by completed A008-0230; parent resumed Draft.

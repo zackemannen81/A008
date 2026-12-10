@@ -67,6 +67,15 @@ worktree.
 
 ## Begrepp
 
+ADR 0065 (2026-12-10, uttryckligen godkänd ersättning) preciserar PC-LF-03/04/07:
+nya versionsmärkta körningar ska använda A008-ägt strukturerat operationellt
+tillstånd och selektiv kontext som primär kontinuitetsmekanism. Modellbaserad
+reducering är inte obligatorisk administration av redan kända utfall. A008 äger
+progression, beroenden, verifiering och lagring; ACME utför modellarbete och kan
+tillhandahålla verifierade generiska mekanismer. Äldre reducer-checkpoints behåller
+sin återhämtning och ADR 0057:s effektspärrar gäller fortsatt. Implementationsläget
+redovisas separat i CURRENT_STATUS och SYSTEMDOC.
+
 | Begrepp | Definition |
 | --- | --- |
 | Session-rot | Global användarinställning för nya arbetskataloger, exempelvis `C:\code\a008-sessions`. Ligger utanför projektens repositoryträd. |

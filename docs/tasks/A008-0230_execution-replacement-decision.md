@@ -2,7 +2,7 @@
 
 Task ID: A008-0230
 Parent Task: A008-0229
-Status: Ready
+Status: Complete
 Owner: Codex (operator/implementation); decision owner Rickard
 Created: 2026-12-10
 Charter frozen at: 2026-12-10, after owner approval and published ID fccdf25
@@ -27,8 +27,8 @@ Contract: docs/PROJECT_BRIEF.md at 851e538.
 PC-LF-03/04/07/10 and owner's explicit 2026-12-10 approval authorize replacing reducer continuity while retaining cognition/persistence in A008 and model execution in ACME. Without this clarification, new behavior conflicts with ADR 0063/0064. Smallest change: one refining ADR and references, no runtime changes. Verification: compare adopted text against approved parent decision and preserved invariants.
 
 ## Minimum Verification Gates
-- [ ] Decision comparison and ownership review.
-- [ ] Links/fences, diff check and CURRENT_TASK byte equality.
+- [x] Decision comparison and ownership review.
+- [x] Links/fences, diff check and CURRENT_TASK byte equality.
 
 ## Verification Budget
 No live verification needed: 0 calls, 0 tokens, 0 SEK.
@@ -36,11 +36,11 @@ No live verification needed: 0 calls, 0 tokens, 0 SEK.
 ## Checklist
 - [x] ID published on main before Ready.
 - [x] Owner decision and necessity reviewed; charter frozen.
-- [ ] Adopt decision and align owning docs.
-- [ ] Verify, archive, handoff, integrate and unpause parent.
+- [x] Adopt decision and align owning docs.
+- [x] Verify, archive, handoff, integrate and unpause parent.
 
 ## Verification
-Pending documentation gates; no runtime tests required for this decision-only child.
+PASS: approved text matches ADR 0065; ownership and legacy protections preserved. Local links/fences, diff and template checked. No runtime tests required for this decision-only child.
 
 ## Charter Amendment Log
 None.
