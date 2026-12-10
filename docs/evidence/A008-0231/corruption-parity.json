@@ -1,0 +1,12 @@
+{
+  "task": "A008-0231",
+  "origin": "synthetic temporary database; second-connection corruption outside targeted record",
+  "baseline": "881c788",
+  "result": {
+    "outcome": "rejected",
+    "errorCode": "invalid_input",
+    "errorMessage": "strength must be between zero and one",
+    "receipts": 0
+  },
+  "implication": "Current namespace refresh rejects a targeted update because an unrelated lifecycle is invalid. A strictly target-only implementation cannot detect the same unrelated corruption without extra validation."
+}

@@ -2,11 +2,11 @@
 
 Task ID: A008-0231
 Parent Task: None
-Status: Draft
+Status: Ready
 Owner: Codex (operator/implementation), direction owner Rickard
 Created: 2026-12-10
 Last updated: 2026-12-10
-Charter frozen at: not yet
+Charter frozen at: 2026-12-10 after field/operation/baseline review
 
 ## Task Summary
 
@@ -59,3 +59,75 @@ Do not treat schema shape or internal dependencies as product requirements.
 Current task is Draft, at information inventory. No blocker established. Ready
 requires concrete reviewed operations, design and verification gates. Production
 cutover, if required, is a separately reviewable final approval action.
+
+## Frozen Task Charter
+
+### Goal
+
+Preserve every existing Memory Engine semantic/model-facing contract while removing whole-namespace snapshot reconstruction from ordinary local persistence operations.
+
+### Primary Deliverable
+
+Selective, atomic persistence of actually affected records under the existing SQLite owner, with source-linked information/operation/design evidence and measured parity/cost acceptance.
+
+### In Scope
+
+- Information requirements, 28-table/119-column audit, operation contracts and reviewed logical/physical choice.
+- Existing domain mutators and their selective persistence views; stage/coalesce changed rows until the outer atomic commit.
+- Identity/order/index/audit/counter preservation; existing full validation at open/external-revision refresh and explicit bulk snapshot operations.
+- Exact semantic outputs, errors, model-facing inputs and retrieval order; fixed-response baseline replay.
+- SQLite rollback, concurrent revisions, namespace isolation, reopen, old-schema migration and source-version rollback compatibility.
+- Measured synthetic scales 100/1000/10000/100000; retirement of replaced mandatory whole-namespace local-write path; owning docs and closure.
+
+### Out of Scope
+
+- Semantic fixes, prompts/model policy changes, new capabilities or new ranking/selection rules.
+- PlatformStore, ACME changes, production database cleanup/cutover, package publication and deployment.
+- Speculative ID compression or table/column removal without a demonstrated necessary consumer-preserving design. Schema 5 remains the reversible compatibility envelope.
+
+### Definition of Done
+
+1. Information/field/operation/design evidence is traceable to current code and normative capabilities.
+2. Ordinary local mutations use affected records/audit tails, not whole-namespace capture/project/compare. Explicit bulk and global integrity operations retain their required full scope.
+3. All domain mutation families preserve observable outputs, errors, order, generated identity and post-restart state; prompts and fixed-response model requests remain identical.
+4. Compound operations commit once with unchanged foreign-key, rollback, idempotency and external-revision guarantees.
+5. The same four-scale workload demonstrates work dependent on targeted records for a local reinforcement; timings and limits are honestly reported.
+6. Schema 5 and baseline source reopening remain compatible; replaced local-write snapshot path is retired and full helpers retained only for actual bulk/integrity contracts.
+7. Owning docs, immutable archive, handoff, template restoration, integration and signed journal are complete.
+
+### Necessity Gate
+
+Contract revision: 881c788; PROJECT_BRIEF PC-LF-01/03/07/10; CURRENT_MEMORY_MODEL and ADR 0055/0061/0065.
+
+| Change | Clause / constraint | Observable need and omission | Smallest sufficient approach | Verification |
+| --- | --- | --- | --- | --- |
+| Selective local persistence | PC-LF-03/07; same semantic engine | One reinforcement serializes 245916339 bytes at 100k claims; retaining full captures keeps avoidable global work | Existing owner/methods, affected-record deltas, no schema rewrite | Fixed operation outputs and four-scale instrumentation |
+| Atomic delta staging | PC-LF-07; exact errors/order/identity | Flushing nested methods early can reject valid compound references or expose partial state | Coalesce first-before/final-after under existing outer lock | SQL failure, nested transactions, receipts and cross-connection tests |
+| Integrity and migration parity | PC-LF-01/07/10; proposal strict preservation | Target-only external refresh would miss demonstrated unrelated corruption and change errors | Retain full open/external-revision integrity and explicit bulk contracts | Corruption reproduction, reopen, legacy migration and baseline reader |
+| Model/semantic preservation | PC-LF-03/04; ADR 0061/0065 | Storage rewrite could alter order, selection or model envelope | Keep semantic algorithms/prompts intact; compare fixed responses | Existing semantic suites and exact request/projection comparisons |
+
+### Minimum Verification Gates
+
+- [ ] Root build/typecheck and protocol/client compatibility.
+- [ ] Every mutation family and fixed-response model/projection parity.
+- [ ] Actual SQLite compound commit, rollback, exactly-once receipts, external revision and namespace isolation.
+- [ ] Four-scale measured baseline/candidate resource comparison with unchanged input.
+- [ ] Reopen/legacy migration/source-version rollback compatibility.
+- [ ] Broad relevant regressions compared to known baseline, no newly unresolved regression.
+- [ ] Final necessity review, doc/link checks, immutable archive, template equality and signed integration journal.
+
+### Verification Budget
+
+Zero live calls / zero cost: no provider behavior changes; deterministic fixed responses are the proposal-required parity oracle. Synthetic temporary SQLite files only. Live authority is not needed or consumed.
+
+### References
+
+- docs/evidence/A008-0231/requirements-and-contracts.md
+- docs/evidence/A008-0231/field-inventory.md
+- docs/evidence/A008-0231/design.md
+- docs/evidence/A008-0231/baseline.json
+- docs/evidence/A008-0231/corruption-parity.json
+
+## Ready review
+
+The explicit global validation boundary preserves current corruption-error behavior while ordinary local writes become selective. No contradiction requiring new direction was established. No semantic requirement or permission owner changes. User implementation authority covers this reviewed design; destructive production cutover remains excluded. Earlier Draft notes are historical.
