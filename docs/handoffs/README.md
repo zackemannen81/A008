@@ -5,7 +5,9 @@ Member state: required. Every member declares a `Status:` line.
 
 Latest research handoff: [A008-0228](A008-0228.md) — database behavior and ownership review; non-authoritative research only.
 
-Latest implementation handoff: [A008-0229](A008-0229.md) — state-driven replacement; Complete with A008-0230 decision child, verification and explicit baseline/live comparison limits.
+Latest implementation handoff: [A008-0231](A008-0231.md) — Complete; selective knowledge persistence, 14/14 acceptance checks, measured costs and explicit older-writer checkpoint.
+
+Previous implementation handoff: [A008-0229](A008-0229.md) — state-driven replacement; Complete with A008-0230 decision child, verification and explicit baseline/live comparison limits.
 
 Latest broad verification: [A008-0229 evidence](../evidence/A008-0229/README.md) — core 890/910, GUI 235/237; all remaining failure names reproduced on a417712 baseline. Task-specific 85/85 and targeted compatibility 10/10 pass.
 

@@ -1,6 +1,6 @@
 # Current Status — A008
 
-## A008-0231 — selective information persistence (2026-12-10; verified, integration pending)
+## A008-0231 — selective information persistence (2026-12-10; Complete; verified, integration pending)
 
 Memory Engine now persists selected records and audit tails at the existing outer
 transaction boundary. Ordinary warm writes no longer reconstruct the namespace.

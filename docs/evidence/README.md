@@ -9,6 +9,8 @@ credentials, and private source material do not belong in this collection.
 
 ## Records
 
+- [A008-0231 selective knowledge persistence](A008-0231/README.md): 28-table/119-column audit, operation/design contracts, fixed-response parity, four-scale baseline/candidate measurements and actual source rollback; all limits retained.
+
 - [A008-0229 execution verification](A008-0229/README.md), with safe live-call
   accounting and baseline/candidate regression comparison; see the record's
   explicit limits on model-quality and performance claims.

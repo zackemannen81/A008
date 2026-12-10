@@ -1,149 +1,131 @@
-# A008-0231 — Memory information and persistence redesign
+# Current Task
 
-Task ID: A008-0231
+Task ID:
 Parent Task: None
-Status: In Progress
-Owner: Codex (operator/implementation), direction owner Rickard
-Created: 2026-12-10
-Last updated: 2026-12-10
-Charter frozen at: 2026-12-10 after field/operation/baseline review
+Status: Draft
+Owner:
+Created:
+Last updated:
+Charter frozen at:
+
+## Read First
+
+- `AGENTS.md`
+- `docs/TASK_WORKFLOW.md`
+- `docs/PROJECT_BRIEF.md`
+- `docs/CONTRIBUTING.md`
+- `docs/CURRENT_STATUS.md`
+- `docs/SYSTEMDOC.md`
+- `docs/JOURNAL.md`
+- `docs/FILESTRUCTURE.md`
+- Relevant accepted top-level records under `docs/adr/`; never use `docs/adr/_legacy/` as current authority
 
 ## Task Summary
 
-Owner requests allocation, charter(s), Ready freeze and implementation from
-[the supplied proposal](../concepts_sandbox/A008-information-persistence-redesign.md).
-Implement the staged redesign of Memory Engine physical persistence while keeping
-semantic behavior, prompts, model requests, selection/order and external identities
-unchanged. PlatformStore is explicitly outside this task.
+Describe why this bounded task is active now and its intended outcome.
 
-## Authority and current stage
-
-PC-LF-01/03/07/10; CURRENT_MEMORY_MODEL; ADR 0055/0061/0065. Reference baseline
-881c788. User's implementation request authorizes implementation work beyond the
-proposal's recommended read-only first delivery; it does not authorize destructive
-production cutover. Establish and review information requirements, field inventory,
-operation contracts and measured baseline before physical design/Ready. Freeze a
-concrete bounded charter only after this evidence defines the implementation.
-Do not treat schema shape or internal dependencies as product requirements.
-
-## Planned sequence
-
-1. Inventory required information, existing fields and their actual producers and consumers.
-2. Define operation read/write sets, errors, atomicity, identity, ordering and parity oracles.
-3. Measure a synthetic baseline with fixed inputs; choose the smallest sufficient physical design.
-4. Review design against owning contracts; adopt a bounded persistence ADR as needed, then freeze Ready.
-5. Implement selective access and persistence with unchanged semantic logic and model contracts.
-6. Verify parity, isolation, concurrent commits, rollback/reopen, migration and resource costs on isolated test data.
-7. Retire only proved-redundant mechanisms, document actual results and cutover/rollback boundary.
-8. Archive, hand off, restore current-task template, integrate and append signed journal.
-
-## Constraints
-
-- No production database mutation during inventory/design; test data are synthetic.
-- No semantic fixes, prompt/model-policy changes or PlatformStore redesign.
-- No new ACME ownership or package publication inferred from this task.
-- Supplied root and concepts-sandbox files are identical SHA256
-  b0cff0d74e2dc7fb2db168541832ec723c2483c40457dc32561820d13611f958.
-  Preserve the root copy as owner input; version only the referenced sandbox copy.
-- Model parity uses identical recorded/fixed responses, not independent random live calls.
-- No live requests planned during inventory; any later need resolves the existing budget before dispatch.
-
-## Verification / progress
-
-- Governance and proposal read; current main equals origin/main at 881c788.
-- Current SQLite adapter hydrates the whole namespace and captures/projects before/after snapshots per outer atomic mutation. Actual field/consumer and cost audit remains in progress.
-- No runtime change, physical schema adoption, migration or performance claim yet.
-
-## Handoff
-
-Current task is Draft, at information inventory. No blocker established. Ready
-requires concrete reviewed operations, design and verification gates. Production
-cutover, if required, is a separately reviewable final approval action.
-
-## Frozen Task Charter
+## Task Charter
 
 ### Goal
 
-Preserve every existing Memory Engine semantic/model-facing contract while removing whole-namespace snapshot reconstruction from ordinary local persistence operations.
+Define one primary outcome.
 
 ### Primary Deliverable
 
-Selective, atomic persistence of actually affected records under the existing SQLite owner, with source-linked information/operation/design evidence and measured parity/cost acceptance.
+Name the concrete artifact or behavior.
 
 ### In Scope
 
-- Information requirements, 28-table/119-column audit, operation contracts and reviewed logical/physical choice.
-- Existing domain mutators and their selective persistence views; stage/coalesce changed rows until the outer atomic commit.
-- Identity/order/index/audit/counter preservation; existing full validation at open/external-revision refresh and explicit bulk snapshot operations.
-- Exact semantic outputs, errors, model-facing inputs and retrieval order; fixed-response baseline replay.
-- SQLite rollback, concurrent revisions, namespace isolation, reopen, old-schema migration and source-version rollback compatibility.
-- Measured synthetic scales 100/1000/10000/100000; retirement of replaced mandatory whole-namespace local-write path; owning docs and closure.
+- List work required for the deliverable.
 
 ### Out of Scope
 
-- Semantic fixes, prompts/model policy changes, new capabilities or new ranking/selection rules.
-- PlatformStore, ACME changes, production database cleanup/cutover, package publication and deployment.
-- Speculative ID compression or table/column removal without a demonstrated necessary consumer-preserving design. Schema 5 remains the reversible compatibility envelope.
+- List adjacent work that must not be absorbed.
 
 ### Definition of Done
 
-1. Information/field/operation/design evidence is traceable to current code and normative capabilities.
-2. Ordinary local mutations use affected records/audit tails, not whole-namespace capture/project/compare. Explicit bulk and global integrity operations retain their required full scope.
-3. All domain mutation families preserve observable outputs, errors, order, generated identity and post-restart state; prompts and fixed-response model requests remain identical.
-4. Compound operations commit once with unchanged foreign-key, rollback, idempotency and external-revision guarantees.
-5. The same four-scale workload demonstrates work dependent on targeted records for a local reinforcement; timings and limits are honestly reported.
-6. Schema 5 and baseline source reopening remain compatible; replaced local-write snapshot path is retired and full helpers retained only for actual bulk/integrity contracts.
-7. Owning docs, immutable archive, handoff, template restoration, integration and signed journal are complete.
+- State objective completion conditions.
 
 ### Necessity Gate
 
-Contract revision: 881c788; PROJECT_BRIEF PC-LF-01/03/07/10; CURRENT_MEMORY_MODEL and ADR 0055/0061/0065.
+Contract: `docs/PROJECT_BRIEF.md`, Core Product Contract
+Contract revision: <Git commit containing the reviewed contract>
 
-| Change | Clause / constraint | Observable need and omission | Smallest sufficient approach | Verification |
+One row per coherent change or group serving one outcome. Apply the Necessity
+Gate in `docs/TASK_WORKFLOW.md`; results belong in Verification. References,
+intended outcomes and planned checks freeze with the charter. Record refinements
+of the initial approach in mutable notes within those bounds.
+
+| Change | Clause and accepted constraint | Outcome; consequence if omitted | Smallest sufficient change | Planned check |
 | --- | --- | --- | --- | --- |
-| Selective local persistence | PC-LF-03/07; same semantic engine | One reinforcement serializes 245916339 bytes at 100k claims; retaining full captures keeps avoidable global work | Existing owner/methods, affected-record deltas, no schema rewrite | Fixed operation outputs and four-scale instrumentation |
-| Atomic delta staging | PC-LF-07; exact errors/order/identity | Flushing nested methods early can reject valid compound references or expose partial state | Coalesce first-before/final-after under existing outer lock | SQL failure, nested transactions, receipts and cross-connection tests |
-| Integrity and migration parity | PC-LF-01/07/10; proposal strict preservation | Target-only external refresh would miss demonstrated unrelated corruption and change errors | Retain full open/external-revision integrity and explicit bulk contracts | Corruption reproduction, reopen, legacy migration and baseline reader |
-| Model/semantic preservation | PC-LF-03/04; ADR 0061/0065 | Storage rewrite could alter order, selection or model envelope | Keep semantic algorithms/prompts intact; compare fixed responses | Existing semantic suites and exact request/projection comparisons |
+| <coherent change> | <exact reference> | <enable / fix / protect / verify; concrete consequence> | <bounded approach> | <test or named review> |
 
 ### Minimum Verification Gates
 
-- [ ] Root build/typecheck and protocol/client compatibility.
-- [ ] Every mutation family and fixed-response model/projection parity.
-- [ ] Actual SQLite compound commit, rollback, exactly-once receipts, external revision and namespace isolation.
-- [ ] Four-scale measured baseline/candidate resource comparison with unchanged input.
-- [ ] Reopen/legacy migration/source-version rollback compatibility.
-- [ ] Broad relevant regressions compared to known baseline, no newly unresolved regression.
-- [ ] Final necessity review, doc/link checks, immutable archive, template equality and signed integration journal.
+- [ ] Define checks that may be strengthened but not removed after Ready.
 
 ### Verification Budget
 
-Zero live calls / zero cost: no provider behavior changes; deterministic fixed responses are the proposal-required parity oracle. Synthetic temporary SQLite files only. Live authority is not needed or consumed.
+Resolve before live dispatch using [Live verification budget](TASK_WORKFLOW.md#live-verification-budget).
+Inheritance authorizes in-scope calls without per-call approval; record the
+policy revision and effective numeric ceilings. Use not-needed/zero for tasks
+that do not require live verification. Credentials are references only.
+Budget is a ceiling, not a target: stop once the verification need is satisfied.
 
-### References
+- Live verification purpose / required provider behavior:
+- Budget owner / parent allocation:
+- Policy revision / inherited or explicit approved limits:
+- max_live_verification_cost (amount + currency):
+- max_live_verification_calls (all physical attempts):
+- max_input_tokens_per_call / max_output_tokens_per_call:
+- live_call_timeout_seconds:
+- Approved provider/model routes / credential-source references:
+- Price reference and checked-at / billing units / currency conversion / allowance:
+- Observed spend / outstanding reservations / unknown cost / attempts / remaining allowance:
+- Worker allocations or serialized dispatch; resume retains prior usage:
 
-- docs/evidence/A008-0231/requirements-and-contracts.md
-- docs/evidence/A008-0231/field-inventory.md
-- docs/evidence/A008-0231/design.md
-- docs/evidence/A008-0231/baseline.json
-- docs/evidence/A008-0231/corruption-parity.json
+## References
 
-## Ready review
+- Add owned documents, source revisions, contracts, and decisions.
 
-The explicit global validation boundary preserves current corruption-error behavior while ordinary local writes become selective. No contradiction requiring new direction was established. No semantic requirement or permission owner changes. User implementation authority covers this reviewed design; destructive production cutover remains excluded. Earlier Draft notes are historical.
+## Checklist
 
+- [ ] Break work into ordered steps and keep them truthful.
+- [ ] Include verification and documentation updates.
 
-## Implementation progress — 2026-12-10
+## Decisions and Notes
 
-Selective mutation views and coalesced SQL write sets are implemented under ADR
-0066. No semantic algorithm, prompt, physical schema, PlatformStore or ACME change.
-Audit cursors refresh with the existing full integrity boundary; ordinary warm
-writes do not scan audit tables. Explicit bulk persistence normalizes physical
-state-audit positions before switching back to an older writer. This is an
-explicit compatibility checkpoint, not a production cutover.
+- Record assumptions and route discoveries through `docs/TASK_WORKFLOW.md`.
 
-Initial new parity checks pass; final combined SQLite/parity suite passes 14/14,
-including every mutation family, fixed-response model requests, caught nested
-errors, outer rollback, corruption, FTS/namespaces and migration. Root and
-protocol/client builds pass. Four-scale candidate measurement and actual baseline
-source rollback pass. Broad regressions, final review and closure are in progress.
+## Charter Amendment Log
+
+- none
+
+## Verification
+
+- [ ] Review actual changes against the necessity arguments and frozen scope.
+- [ ] Record exact checks and outputs.
+- [ ] Record skipped checks and reasons.
+
+## Documentation Updates
+
+- [ ] `docs/CURRENT_STATUS.md`
+- [ ] `docs/SYSTEMDOC.md`
+- [ ] `docs/JOURNAL.md`
+- [ ] `docs/FILESTRUCTURE.md` when structure changes
+- [ ] ADRs and collection indexes when needed
+
+## Handoff and Follow-ups
+
+- Current state:
+- Next recommended step:
+- Blockers:
+- Child tasks:
+- Resume condition:
+- Open questions:
+
+## Finalize When Complete
+
+- Archive this task under `docs/finished/`.
+- Restore this template or activate the next approved task. template: template_CURRENT_TASK.md
+- Append a signed `docs/JOURNAL.md` entry.

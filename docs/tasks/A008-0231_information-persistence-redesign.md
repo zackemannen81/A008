@@ -2,7 +2,7 @@
 
 Task ID: A008-0231
 Parent Task: None
-Status: In Progress
+Status: Complete
 Owner: Codex (operator/implementation), direction owner Rickard
 Created: 2026-12-10
 Last updated: 2026-12-10
@@ -48,13 +48,13 @@ Do not treat schema shape or internal dependencies as product requirements.
 - Model parity uses identical recorded/fixed responses, not independent random live calls.
 - No live requests planned during inventory; any later need resolves the existing budget before dispatch.
 
-## Verification / progress
+## Initial Draft verification (historical)
 
 - Governance and proposal read; current main equals origin/main at 881c788.
 - Current SQLite adapter hydrates the whole namespace and captures/projects before/after snapshots per outer atomic mutation. Actual field/consumer and cost audit remains in progress.
 - No runtime change, physical schema adoption, migration or performance claim yet.
 
-## Handoff
+## Initial Draft handoff (historical)
 
 Current task is Draft, at information inventory. No blocker established. Ready
 requires concrete reviewed operations, design and verification gates. Production
@@ -108,13 +108,13 @@ Contract revision: 881c788; PROJECT_BRIEF PC-LF-01/03/07/10; CURRENT_MEMORY_MODE
 
 ### Minimum Verification Gates
 
-- [ ] Root build/typecheck and protocol/client compatibility.
-- [ ] Every mutation family and fixed-response model/projection parity.
-- [ ] Actual SQLite compound commit, rollback, exactly-once receipts, external revision and namespace isolation.
-- [ ] Four-scale measured baseline/candidate resource comparison with unchanged input.
-- [ ] Reopen/legacy migration/source-version rollback compatibility.
-- [ ] Broad relevant regressions compared to known baseline, no newly unresolved regression.
-- [ ] Final necessity review, doc/link checks, immutable archive, template equality and signed integration journal.
+- [x] Root build/typecheck and protocol/client compatibility.
+- [x] Every mutation family and fixed-response model/projection parity.
+- [x] Actual SQLite compound commit, rollback, exactly-once receipts, external revision and namespace isolation.
+- [x] Four-scale measured baseline/candidate resource comparison with unchanged input.
+- [x] Reopen/legacy migration/source-version rollback compatibility.
+- [x] Broad relevant regressions compared to known baseline, no newly unresolved regression.
+- [x] Final necessity review, doc/link checks, immutable archive, template equality and signed integration journal.
 
 ### Verification Budget
 
@@ -147,3 +147,43 @@ including every mutation family, fixed-response model requests, caught nested
 errors, outer rollback, corruption, FTS/namespaces and migration. Root and
 protocol/client builds pass. Four-scale candidate measurement and actual baseline
 source rollback pass. Broad regressions, final review and closure are in progress.
+
+
+## Final acceptance and closure — 2026-12-10
+
+Implementation: 5534e5c. ADR 0066 records the accepted bounded design. All frozen
+implementation and verification gates are discharged; operator integration and
+signed journal are recorded in the handoff/journal after this immutable archive.
+
+- Root build and protocol/client builds pass; both packed packages install offline
+  outside A008 and their independent TypeScript consumers compile/run.
+- Final SQLite/parity: 14/14 pass. All 42 mutation/error operations, fixed model
+  responses/requests, ordering, staged hydration, later SQL parents, nested errors,
+  receipt rollback, external revisions, namespaces/FTS, corruption and migration
+  are covered across the new and existing SQLite tests.
+- Actual old-source reader and writer rollback/checkpoint/reopen pass in both
+  directions. Current `persist()` is required before switching to an older writer
+  because it canonicalizes grouped physical audit positions. No production file
+  was opened, migrated or switched by this task.
+- Four-scale candidate: 16 serializations and 1663–1667 bytes for one occurrence,
+  versus 1410–1400010 serializations and 245127–245916339 bytes in the baseline.
+  At 100k claims the single measured operation was 4.2 ms versus 3719.3 ms. Disk,
+  index and WAL sizes are unchanged; these are synthetic samples, not percentiles.
+- Full core: 896/917 pass; 20 known baseline failures and one host-start timeout
+  that passes isolated without changes. No newly unresolved regression. Existing
+  lint findings remain; new code introduces none. GUI code was unchanged and its
+  suite was not rerun. No all-green broad-suite claim is made.
+- Zero live model calls/cost. PlatformStore, ACME and semantic/prompt ownership
+  are unchanged. The owner's separate root proposal remains untouched/untracked.
+
+Final necessity review against PC-LF-01/03/07/10 permits the actual diff: targeted
+views, coalesced outer transaction writes, retained integrity, exact semantic
+parity, ordering/rollback checkpoint and verification/documentation only. No
+schema/ID compression, speculative cleanup, new service or production cutover
+was needed. No child or ACME task was required. The former mandatory full local
+snapshot path is retired; explicit bulk/global contracts retain their helpers.
+
+Evidence: docs/evidence/A008-0231/README.md and verification.json.
+Handoff: docs/handoffs/A008-0231.md. Restore CURRENT_TASK from its template before
+push. No required implementation work remains; source rollback and known baseline
+limits are explicit in SYSTEMDOC and the evidence record.
