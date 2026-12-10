@@ -62,6 +62,7 @@ export class SessionProcess {
   #onContinuationCheckpoint:
     | ((input: RunContinuationCheckpointWrite) => Promise<void>)
     | undefined;
+  #readEvidence: ((sourceRef: string, offset: number) => Promise<string>) | undefined;
   #model: string | undefined;
   #beforeEffect: (() => Promise<void>) | undefined;
   #runId: string | undefined;
@@ -99,6 +100,11 @@ export class SessionProcess {
         if (!this.#busy || envelope.runId !== this.#runId)
           throw new Error("Stale session run.");
         payload = envelope.value;
+        if (method === "continuation.evidence") {
+          if (!this.#readEvidence) throw Error("Evidence owner unavailable");
+          const query = payload as { sourceRef: string; offset: number };
+          return this.#readEvidence(query.sourceRef, query.offset);
+        }
         if (method === "continuation.beforeEffect") {
           if (!this.#beforeEffect) throw new Error("Recovery fence owner unavailable.");
           await this.#beforeEffect();
@@ -230,6 +236,7 @@ export class SessionProcess {
       input: RunContinuationCheckpointWrite,
     ) => Promise<void>,
     beforeEffect?: () => Promise<void>,
+    readEvidence?: (sourceRef: string, offset: number) => Promise<string>,
   ): Promise<PlatformTextTurnResult> {
     if (this.#busy) throw new Error("Session already has an active run.");
     this.#busy = true;
@@ -238,6 +245,7 @@ export class SessionProcess {
     this.#onActivity = onActivity;
     this.#onContinuationCheckpoint = onContinuationCheckpoint;
     this.#beforeEffect = beforeEffect;
+    this.#readEvidence = readEvidence;
     this.#activity = { thought: "", answer: "", tools: [] };
     try {
       await this.#ready;
@@ -256,6 +264,7 @@ export class SessionProcess {
       this.#onActivity = undefined;
       this.#onContinuationCheckpoint = undefined;
       this.#beforeEffect = undefined;
+      this.#readEvidence = undefined;
     }
   }
   async stop(): Promise<void> {

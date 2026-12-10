@@ -973,18 +973,18 @@ export class PlatformStore {
       workspaceId: input.workspaceId,
       runtimeRunId,
     });
-    const assistantCallIds = input.interaction.messages.flatMap((message) =>
+    const assistantCallIds = [...(input.interaction.executedTools ?? []).map(item => this.#bounded(item.call.id, "toolCallId", 1, 256)), ...input.interaction.messages.flatMap((message) =>
       message.role === "assistant" && "toolCalls" in message
         ? message.toolCalls.map((call) =>
             this.#bounded(call.id, "toolCallId", 1, 256),
           )
         : [],
-    );
-    const resultCallIds = input.interaction.messages.flatMap((message) =>
+    )];
+    const resultCallIds = [...(input.interaction.executedTools ?? []).map(item => this.#bounded(item.call.id, "toolCallId", 1, 256)), ...input.interaction.messages.flatMap((message) =>
       message.role === "tool"
         ? [this.#bounded(message.toolCallId, "toolCallId", 1, 256)]
         : [],
-    );
+    )];
     if (
       assistantCallIds.length === 0 ||
       new Set(assistantCallIds).size !== assistantCallIds.length ||
@@ -1199,6 +1199,16 @@ export class PlatformStore {
       const previousJournal = this.#database.prepare("SELECT recovery_json FROM A008_continuation_recovery WHERE run_id = ? ORDER BY sequence DESC LIMIT 1").get(run.id) as { recovery_json: string } | undefined;
       if (previousJournal && (JSON.parse(previousJournal.recovery_json) as RunContinuationRecovery).reduction && !recovery?.reduction)
         throw new PlatformStoreError("REVISION_CONFLICT", "A journal-backed run requires revision-bound reduction metadata.");
+      const priorRecovery = previousJournal ? JSON.parse(previousJournal.recovery_json) as RunContinuationRecovery : undefined;
+      if (!!priorRecovery?.operational !== !!recovery?.operational && priorRecovery)
+        throw new PlatformStoreError("REVISION_CONFLICT", "Cannot switch execution format within a run");
+      if (recovery?.operational) {
+        const previousRevision = priorRecovery?.operational?.snapshot.revision ?? 0;
+        if (checkpoint.expectedGeneration !== previousRevision ||
+            recovery.completedInteractions !== (priorRecovery?.completedInteractions ?? 0) + 1 ||
+            (priorRecovery && priorRecovery.state.runId !== recovery.state.runId))
+          throw new PlatformStoreError("REVISION_CONFLICT", "Stale operational revision or source boundary");
+      }
       if (recovery?.reduction) {
         const previous = this.#database.prepare("SELECT recovery_json, epoch FROM A008_continuation_recovery WHERE run_id = ? ORDER BY sequence DESC LIMIT 1").get(run.id) as { recovery_json: string; epoch: number } | undefined;
         const last = previous ? JSON.parse(previous.recovery_json) as RunContinuationRecovery : undefined;
@@ -1232,7 +1242,7 @@ export class PlatformStore {
         runtimeRunId: checkpoint.runId,
         state: checkpoint.state,
         maximumStateBytes: checkpoint.maximumStateBytes,
-      }, recovery?.reduction !== undefined);
+      }, recovery?.reduction !== undefined || recovery?.operational !== undefined);
       if (!recovery) return;
       const prior = this.#database
         .prepare(
@@ -1268,6 +1278,20 @@ export class PlatformStore {
           JSON.stringify(evidence),
         );
     });
+  }
+
+  /** Run-scoped lookup of retained terminal evidence; never a tool replay. */
+  readOperationalEvidence(scope: PlatformScope, runId: string, sourceRef: string, offset: number): string {
+    const run = this.#runRow(scope, runId);
+    if (!Number.isSafeInteger(offset) || offset < 0 || typeof sourceRef !== "string" || sourceRef.length > 300)
+      throw new PlatformStoreError("INVALID_REQUEST", "Invalid evidence address");
+    const rows = this.#database.prepare(
+      "SELECT e.tool_call_id, a.activity_json FROM A008_run_continuation_source_events e JOIN A008_session_activity a ON a.cursor=e.event_cursor AND a.run_id=e.run_id WHERE e.run_id=? AND e.workspace_id=? AND e.source_ref=? ORDER BY e.tool_call_id"
+    ).all(run.id, run.workspace_id, sourceRef) as { tool_call_id: string; activity_json: string }[];
+    if (!rows.length) throw new PlatformStoreError("INVALID_REQUEST", "Evidence is unavailable for this run");
+    const evidence = rows.map(row => (JSON.parse(row.activity_json) as { tools?: { id: string }[] }).tools?.find(t => t.id === row.tool_call_id));
+    const serialized = JSON.stringify(evidence);
+    return JSON.stringify({ status: "completed", sourceRef, historical: true, representation: "retained_terminal_activity", text: serialized.slice(offset, offset + 3000), nextOffset: offset + 3000 < serialized.length ? offset + 3000 : null });
   }
 
   readContinuationRecovery(

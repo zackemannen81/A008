@@ -627,6 +627,10 @@ export class PlatformCoordinator {
             expectedRevision: this.#store.getRun(scope, run.id).revision,
           });
         },
+        async (sourceRef, offset) => {
+          abort.signal.throwIfAborted();
+          return this.#store.readOperationalEvidence(scope, run.id, sourceRef, offset);
+        },
       );
       clearInterval(renew);
       clearTimeout(timeout);

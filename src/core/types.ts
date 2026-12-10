@@ -77,6 +77,7 @@ export interface ChatTools {
     readonly reducerOutputTokens: number;
     /** Stateful, self-contained run working document. */
     readonly workflowEnabled?: boolean;
+    readonly stateDrivenEnabled?: boolean;
   };
   readonly definitions: readonly ChatToolDefinition[];
   readonly maximumCalls: number;

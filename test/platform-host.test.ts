@@ -112,6 +112,7 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
     const total = scenario === "continue-110-rounds" ? 110 : 4;
     const crashAfter = scenario === "continue-110-rounds" ? 55 : 2;
     let crashed = false;
+    let recalledEvidence = false;
     let beforePid = 0;
     let beforeInstance = "";
     let sessionId = "";
@@ -142,6 +143,11 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
       }
       if (!Array.isArray(payload.tools)) return { role: "assistant", content: "{}" };
       mainRequestBytes.push(Buffer.byteLength(JSON.stringify(payload)));
+      const operationalMessage = payload.messages.find((m: { content?: string }) => m.content?.startsWith("CURRENT OPERATIONAL STATE"));
+      if (operationalMessage) {
+        const operational = JSON.parse(operationalMessage.content.slice(operationalMessage.content.indexOf("\n") + 1));
+        for (const observation of operational.observations) runtimeIds.add(observation.sourceRef.slice(0, observation.sourceRef.lastIndexOf(":")));
+      }
       const systemContext = payload.messages.find((message: { role: string }) => message.role === "system")?.content;
       assert.equal(typeof systemContext, "string", "execution state is delivered through the system context");
       if (!String(systemContext).includes("DO NOT RE-EVALUATE"))
@@ -187,6 +193,12 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
         // Never offer an effect to a dying process. Its response cannot complete.
         return { role: "assistant", content: "Interrupted fixture response" };
       }
+      if (completed === 60 && !recalledEvidence) {
+        recalledEvidence = true;
+        return { role: "assistant", content: "", tool_calls: [{ id: "evidence-after-restart", type: "function", function: { name: "a008_read_evidence", arguments: JSON.stringify({ sourceRef: [...runtimeIds][0] + ":2", offset: 0 }) } }] };
+      }
+      const recalled = tail.find((message: { tool_call_id: string }) => message.tool_call_id === "evidence-after-restart");
+      if (recalled) { const result = JSON.parse(recalled.content); assert.equal(result.historical, true); assert.equal(result.status, "completed"); assert.match(result.text, /read_file/); }
       if (completed >= total) return { role: "assistant", content: "All 110 tool rounds completed without replay." };
       const id = `read-${completed + 1}`;
       assert.ok(!executedIds.has(id), `completed tool ${id} must not be replayed`);
@@ -239,10 +251,10 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
           assert.notEqual(identity.processId, beforePid); assert.notEqual(identity.instanceId, beforeInstance);
           assert.equal(run.leaseGeneration, 2); assert.equal(run.status, "succeeded");
           assert.equal(executedIds.size, 110); assert.ok(checkpoints >= 100); assert.equal(runtimeIds.size, 1);
-          assert.equal(store.readActivity(scope, run.id)?.tools.filter(tool => tool.title !== "a008_select_tools").length, 110);
+          assert.equal(store.readActivity(scope, run.id)?.tools.filter(tool => tool.title === "read_file").length, 110);
           assert.equal(store.getConversation(scope, sessionId).messages.filter(message => message.role === "assistant").length, 1);
           assert.ok(executionStates.some(state => state.current_phase === "implementation"));
-          assert.ok(executionStates.some(state => state.current_phase === "recovery" && state.completed_steps.includes("Completed fixture file read")));
+          assert.ok(executionStates.some(state => state.current_phase === "recovery" && state.completed_steps.includes("Tool read_file returned a result")));
           assert.ok(executionStates.every(state => state.locked_decisions.length >= 2));
           assert.ok(mainRequestBytes.every(bytes => bytes <= 50000));
         } else {
@@ -2101,32 +2113,37 @@ test(
   },
 );
 
-for (const failure of ["invalid-json", "process-loss"] as const) {
-  test(`A008-0218 durable reducer ${failure} without pressure checkpoints or tool replay`, { timeout: 90000 }, async () => {
+for (const failure of ["invalid-json", "process-loss", "operation-batch"] as const) {
+  test(`A008-0229 state continuity without reducer: ${failure}`, { timeout: 90000 }, async () => {
     let databasePath = "", conversationId = "";
     let reductions = 0, issued = 0;
     let repair = false;
+    let stateProcessKilled = false;
     const provider = await startSessionControlProvider((payload) => {
       let input: any;
       try { input = JSON.parse(payload.messages.at(-1).content); } catch { /* normal chat */ }
       if (input?.runId && input.interactions) {
         reductions++;
-        if (failure === "invalid-json" && !repair) return { role: "assistant", content: "invalid JSON" };
-        if (failure === "process-loss" && reductions === 1) {
-          const db = new Database(databasePath, { readonly: true });
-          const proc = JSON.parse((db.prepare("SELECT identity_json FROM A008_session_instances WHERE session_id = ?").get(conversationId) as { identity_json: string }).identity_json) as { processId: number };
-          db.close();
-          if (process.platform === "win32") spawnSync("taskkill.exe", ["/PID", String(proc.processId), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
-          else process.kill(proc.processId, "SIGKILL");
-          return { role: "assistant", content: "interrupted" };
-        }
-        return { role: "assistant", content: JSON.stringify({ version: RUN_CONTINUATION_STATE_VERSION, runId: input.runId, verifiedFacts: [], hypotheses: [], completedActions: [{ id: "done", statement: "Prior completed steps are retained", sourceRefs: input.requiredSourceRefs }] }) };
+        throw new Error("New state-driven runs must never call the legacy reducer");
       }
-      const selection = fixtureToolSelection(payload, ["create_file"]);
+      const selection = fixtureToolSelection(payload, failure === "operation-batch" ? ["create_file", "read_file"] : ["create_file"]);
       if (selection) return selection;
       if (issued === 0) {
         issued++;
+        if (failure === "operation-batch") return { role: "assistant", content: "", tool_calls: [{ id: "batch-once", type: "function", function: { name: "a008_execute_operations", arguments: JSON.stringify({ operations: [
+          { id: "write", tool: "create_file", arguments: JSON.stringify({ path: "once.txt", content: "exactly one completed creation" }), dependsOn: [], pointer: "/status", equals: '"completed"' },
+          { id: "read", tool: "read_file", arguments: JSON.stringify({ path: "once.txt" }), dependsOn: ["write"], pointer: "/status", equals: '"completed"' },
+        ] }) } }] };
         return { role: "assistant", content: "", tool_calls: [{ id: "write-once", type: "function", function: { name: "create_file", arguments: JSON.stringify({ path: "once.txt", content: "exactly one completed creation" }) } }] };
+      }
+      if (failure === "process-loss" && !stateProcessKilled) {
+        stateProcessKilled = true;
+        const db = new Database(databasePath, { readonly: true });
+        const proc = JSON.parse((db.prepare("SELECT identity_json FROM A008_session_instances WHERE session_id = ?").get(conversationId) as { identity_json: string }).identity_json);
+        db.close();
+        if (process.platform === "win32") spawnSync("taskkill.exe", ["/PID", String(proc.processId), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+        else process.kill(proc.processId, "SIGKILL");
+        return { role: "assistant", content: "Interrupted" };
       }
       return { role: "assistant", content: "Finished preserved work." };
     }, undefined, true);
@@ -2148,7 +2165,7 @@ for (const failure of ["invalid-json", "process-loss"] as const) {
       await client.prompt("Create the file once and finish.");
       let pausedRevision: number | undefined;
       let savedRunId = "";
-      await waitFor("durable reducer outcome", async () => {
+      await waitFor("durable state-driven outcome", async () => {
         await client.refresh();
         const state = client.getSnapshot();
         if (state.permission) await client.resolveToolPermission("allow_once");
@@ -2159,39 +2176,19 @@ for (const failure of ["invalid-json", "process-loss"] as const) {
         savedRunId ||= row.id;
         assert.equal(row.id, savedRunId);
         if (row.status === "failed") throw new Error(row.error_message);
-        if (row.error_code === "REDUCTION_PAUSED" && !repair) {
-          assert.equal(failure, "invalid-json", `${row.error_message}; reductions=${reductions}`);
-          assert.equal(reductions, 2);
-          assert.equal(state.recovery?.length ?? 0, 0);
-          assert.equal(state.reductionPause?.runId, row.id);
-          pausedRevision = row.revision;
-          // A paused reducer has released its lease. Its renew timer must not
-          // abort the paused turn and invalidate the durable recovery fence.
-          await new Promise<void>((resolve) => setTimeout(resolve, 125));
-          const pausedDb = new Database(databasePath, { readonly: true });
-          try {
-            const fence = pausedDb.prepare("SELECT epoch FROM A008_continuation_fences WHERE run_id = ?").get(row.id) as { epoch: number };
-            const saved = pausedDb.prepare("SELECT epoch FROM A008_continuation_recovery WHERE run_id = ? ORDER BY sequence DESC LIMIT 1").get(row.id) as { epoch: number };
-            assert.equal(fence.epoch, saved.epoch, "Paused recovery must not be fenced by the expired renewal timer");
-          } finally { pausedDb.close(); }
-          repair = true;
-          await client.resumeReduction();
-        }
+        assert.notEqual(row.error_code, "REDUCTION_PAUSED");
         return row.status === "succeeded";
       }, 75000);
       assert.equal(issued, 1);
       assert.equal(readFileSync(join(cwd, "once.txt"), "utf8"), "exactly one completed creation");
       const db = new Database(databasePath, { readonly: true });
       const row = db.prepare("SELECT id, lease_generation FROM A008_platform_runs WHERE conversation_id = ?").get(conversationId) as any;
-      assert.equal(row.lease_generation, 2);
+      assert.equal(reductions, 0, "new state-driven runs never dispatch the invalid reducer");
+      assert.equal(row.lease_generation, failure === "process-loss" ? 2 : 1);
       assert.equal(row.id, savedRunId);
       const snapshot = db.prepare("SELECT activity_json FROM A008_session_activity_current WHERE run_id = ?").get(row.id) as any;
-      assert.equal(JSON.parse(snapshot.activity_json).tools.filter((tool: any) => tool.id === "write-once").length, 1);
+      assert.equal(JSON.parse(snapshot.activity_json).tools.filter((tool: any) => tool.title === "create_file").length, 1);
       db.close();
-      if (pausedRevision !== undefined) {
-        const stale = await fetch(`${origin}/v1/chat/v3/runs/${encodeURIComponent(savedRunId)}/reduction-resume`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ expectedRevision: pausedRevision }) });
-        assert.equal(stale.status, 409);
-      }
     } finally { client.dispose(); await host.close(); await provider.close(); rmSync(fixture.directory, { recursive: true, force: true }); }
   });
 }

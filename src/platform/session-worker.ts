@@ -124,6 +124,7 @@ const rpc = new SessionIpc(
           history: run.history,
           ...(run.durableContinuation ? { continuationRecovery: {
             ...(run.continuationResume ? { resume: run.continuationResume } : {}),
+            readEvidence: (sourceRef: string, offset: number): Promise<string> => rpc.request<string>("continuation.evidence", { runId: run.runId, value: { sourceRef, offset } }),
             beforeEffect: async () => {
               await activityTail;
               if (activityFailure !== undefined) throw activityFailure;

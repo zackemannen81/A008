@@ -1,3 +1,4 @@
+import { validateOperationalSnapshot, type OperationalSnapshot } from "./operational-state.js";
 import { ChatError } from "./errors.js";
 import type { ChatWireMessage } from "./types.js";
 import { validateTaskWorkflow, type TaskWorkflow } from "./task-workflow.js";
@@ -95,6 +96,7 @@ export interface RunToolInteraction {
   readonly id: string;
   /** Context that motivated the round; observational, not a verified conclusion. */
   readonly purpose?: string;
+  readonly executedTools?: readonly { readonly call: import("./types.js").ChatToolCall; readonly result: string }[];
   readonly messages: readonly ChatWireMessage[];
 }
 
@@ -122,6 +124,7 @@ export interface RunContinuationCheckpointWrite {
 /** Rebuild data for a completed boundary, never a list of operations to execute. */
 export interface RunContinuationRecovery {
   readonly version: 1;
+  readonly operational?: { readonly snapshot: OperationalSnapshot; readonly selectedTools: readonly string[] };
   readonly reduction?: {
     readonly version: 1; readonly sourceRevision: number; readonly generation: number;
     readonly phase: "pending" | "ready"; readonly attempts: number; readonly truncated: boolean;
@@ -139,6 +142,7 @@ export interface RunContinuationRecoveryBridge {
   readonly resume?: RunContinuationRecovery;
   /** Must be acknowledged durably before a tool or post-output effect starts. */
   readonly beforeEffect: () => Promise<void>;
+  readonly readEvidence?: (sourceRef: string, offset: number) => Promise<string>;
 }
 
 export function validateContinuationRecovery(
@@ -147,7 +151,7 @@ export function validateContinuationRecovery(
 ): RunContinuationRecovery {
   if (value.version !== 1 || !Number.isSafeInteger(value.completedInteractions) ||
       value.completedInteractions < 1 || !Array.isArray(value.recentInteractions) ||
-      (value.reduction ? value.recentInteractions.length > value.completedInteractions : value.recentInteractions.length >= value.completedInteractions) ||
+      ((value.reduction || value.operational) ? value.recentInteractions.length > value.completedInteractions : value.recentInteractions.length >= value.completedInteractions) ||
       !Array.isArray(value.usedToolCallIds) || value.usedToolCallIds.some(id => typeof id !== "string" || !id || id.length > 256) ||
       new Set(value.usedToolCallIds).size !== value.usedToolCallIds.length ||
       value.usedToolCallIds.length < value.completedInteractions ||
@@ -162,12 +166,23 @@ export function validateContinuationRecovery(
       value.reduction.selectedTools.some(name => typeof name !== "string"))) invalid("invalid reduction journal metadata.");
   const compacted = value.completedInteractions - value.recentInteractions.length;
   const refs = new Set(Array.from({ length: compacted }, (_, i) => `${value.state.runId}:${i + 1}`));
-  validateRunContinuationState(value.state, { runId: value.state.runId, validSourceRefs: refs, requiredSourceRefs: refs, maximumBytes: maximumStateBytes });
+  validateRunContinuationState(value.state, { runId: value.state.runId, validSourceRefs: refs, requiredSourceRefs: value.operational ? new Set() : refs, maximumBytes: maximumStateBytes });
+  if (value.operational) {
+    if (value.reduction || value.workflow || value.operational.snapshot.revision !== value.completedInteractions + 1 ||
+      !Array.isArray(value.operational.selectedTools) || value.operational.selectedTools.length > 16 || value.operational.selectedTools.some(n => typeof n !== "string")) invalid("Invalid operational recovery metadata");
+    validateOperationalSnapshot(value.operational.snapshot, value.state.runId, maximumStateBytes);
+    const allRefs = new Set(Array.from({ length: value.completedInteractions }, (_, i) => value.state.runId + ":" + (i + 1)));
+    if (value.operational.snapshot.value.notes.some(n => n.sourceRefs.some(r => !allRefs.has(r))) || value.operational.snapshot.value.observations.some(o => !allRefs.has(o.sourceRef))) invalid("Unbound operational evidence");
+  }
   const tailIds = new Set<string>();
   for (const [i, interaction] of value.recentInteractions.entries()) {
     if (interaction.id !== `${value.state.runId}:${compacted + i + 1}` || !Array.isArray(interaction.messages)) invalid("invalid raw tail sequence.");
     const first = interaction.messages[0];
     if (!first || first.role !== "assistant" || !("toolCalls" in first) || !first.toolCalls.length || interaction.messages.length !== first.toolCalls.length + 1) invalid("unfinished raw tail.");
+    for (const nested of interaction.executedTools ?? []) {
+      if (!value.operational || typeof nested.result !== "string" || typeof nested.call.name !== "string" || typeof nested.call.arguments !== "string" || !value.usedToolCallIds.includes(nested.call.id) || tailIds.has(nested.call.id)) invalid("Invalid nested operation evidence");
+      tailIds.add(nested.call.id);
+    }
     for (const [j, call] of first.toolCalls.entries()) {
       const result = interaction.messages[j + 1];
       if (!value.usedToolCallIds.includes(call.id) || tailIds.has(call.id) ||

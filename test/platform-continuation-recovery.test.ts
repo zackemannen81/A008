@@ -430,3 +430,31 @@ test("workspace mutation during reduction cannot replace the saved source bounda
   assert.equal(saved.recovery.reduction!.phase, "pending");
   assert.notEqual(inspectContinuationWorkspace(f.cwd, saved.evidence).digest, saved.evidence.digest);
 });
+
+
+test("A008-0229 operational state commits atomically with source evidence and rejects stale adoption", async t => {
+  const { initialOperationalState, observeOperationalRound } = await import("../src/core/operational-state.js");
+  const f = fixture(); t.after(f.dispose);
+  let snapshot = initialOperationalState("runtime", 16000);
+  let generation = 0;
+  const all = [...f.checkpoint.sourceInteractions, ...f.checkpoint.recovery!.recentInteractions];
+  for (const [index, interaction] of all.entries()) {
+    snapshot = observeOperationalRound(snapshot, interaction, 16000);
+    const state = { version: RUN_CONTINUATION_STATE_VERSION, runId: "runtime", verifiedFacts: [], hypotheses: [], completedActions: [] };
+    const checkpoint: RunContinuationCheckpointWrite = { runId: "runtime", state, maximumStateBytes: 16000, sourceInteractions: [interaction], expectedGeneration: generation,
+      recovery: { version: 1, state, completedInteractions: index + 1, recentInteractions: [interaction], usedToolCallIds: all.slice(0, index + 1).map((_, i) => "tool-" + (i + 1)), routeId: "fixture-route", operational: { snapshot, selectedTools: ["read_file"] } } };
+    f.store.saveContinuationBoundary(scope, f.lease(), checkpoint, f.cwd);
+    const saved = f.store.readContinuationRecovery(scope, f.run.id)!;
+    assert.equal(saved.recovery.operational!.snapshot.revision, index + 2);
+    assert.throws(() => f.store.saveContinuationBoundary(scope, f.lease(), checkpoint, f.cwd), /Stale operational/);
+    assert.equal(f.store.readContinuationRecovery(scope, f.run.id)!.sequence, saved.sequence, "failed transition rolls back checkpoint/source writes");
+    generation = snapshot.revision;
+  }
+  const page = JSON.parse(f.store.readOperationalEvidence(scope, f.run.id, "runtime:1", 0));
+  assert.equal(page.historical, true); assert.match(page.text, /original/);
+  assert.throws(() => f.store.readOperationalEvidence(scope, f.run.id, "other:1", 0), /unavailable/);
+  f.interrupt();
+  const reopened = new PlatformStore({ filename: f.filename });
+  try { assert.equal(reopened.readContinuationRecovery(scope, f.run.id)!.recovery.operational!.snapshot.revision, 3); }
+  finally { reopened.close(); }
+});

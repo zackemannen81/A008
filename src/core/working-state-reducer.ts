@@ -74,9 +74,10 @@ export async function reduceWorkingState(input: {
   // The fallback must only run when completed tool rounds are durably journaled.
   let canRecoverFromEvidence =
     input.allowEvidenceFallback === true && input.attempts === 0;
-      if (canRecoverFromEvidence) {
-    //input.signal?.throwIfAborted();
-      return fallbackReducerEvidence(input);
+  if (canRecoverFromEvidence) {
+    input.signal?.throwIfAborted();
+    try { return fallbackReducerEvidence(input); }
+    catch { /* A ledger that cannot fit still uses the established bounded reducer/resume path. */ }
   }
   for (let attempt = input.attempts; attempt < 2; attempt++) {
     input.signal?.throwIfAborted();

@@ -5,7 +5,7 @@ export const SELECT_TOOLS = "a008_select_tools";
 export function runtimeWorkingContext(budgets: {
   chatInputBytes: number; continuationStateBytes: number; continuationReducerInputBytes: number; continuationReducerOutputTokens: number;
 }) {
-  return { maximumRequestBytes: budgets.chatInputBytes, maximumStateBytes: budgets.continuationStateBytes, reducerInputBytes: budgets.continuationReducerInputBytes, reducerOutputTokens: budgets.continuationReducerOutputTokens, workflowEnabled: true };
+  return { maximumRequestBytes: budgets.chatInputBytes, maximumStateBytes: budgets.continuationStateBytes, reducerInputBytes: budgets.continuationReducerInputBytes, reducerOutputTokens: budgets.continuationReducerOutputTokens, workflowEnabled: true, stateDrivenEnabled: true };
 }
 const selector: ChatToolDefinition = {
   name: SELECT_TOOLS,

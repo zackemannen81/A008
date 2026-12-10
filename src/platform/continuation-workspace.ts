@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { RunToolInteraction } from "../core/chat-continuation.js";
+import { UPDATE_STATE, READ_EVIDENCE, EXECUTE_OPERATIONS } from "../core/operational-state.js";
 import { SELECT_TOOLS } from "../core/runtime-tool-context.js";
 import { WORKFLOW_PROGRESS_TOOL } from "../core/task-workflow.js";
 
@@ -165,13 +166,19 @@ export function continuationArtifactPaths(
   const paths = new Set(prior?.paths ?? []);
   let verifiable = prior?.verifiable ?? true;
   for (const interaction of interactions) {
+    const nested = interaction.executedTools ?? [];
+    if (nested.length) {
+      const observed = continuationArtifactPaths([{ id: interaction.id, messages: [{ role: "assistant", content: "", toolCalls: nested.map(n => n.call) }] }], { paths: [...paths], verifiable, revision: null, digest: null });
+      observed.paths.forEach(p => paths.add(p)); verifiable = observed.verifiable;
+    }
     for (const message of interaction.messages) {
       if (message.role !== "assistant" || !("toolCalls" in message)) continue;
       for (const call of message.toolCalls) {
         // Internal metadata and evidence-bound checklist updates have no
         // filesystem/external effect; their state is already in recovery JSON.
-        if (call.name === SELECT_TOOLS || call.name === WORKFLOW_PROGRESS_TOOL)
+        if (call.name === SELECT_TOOLS || call.name === WORKFLOW_PROGRESS_TOOL || call.name === UPDATE_STATE || call.name === READ_EVIDENCE)
           continue;
+        if (call.name === EXECUTE_OPERATIONS && nested.length) continue;
         if (call.name === "git" && isReadOnlyGitInvocation(call.arguments))
           continue;
         try {
