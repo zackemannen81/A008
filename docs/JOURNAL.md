@@ -2948,3 +2948,14 @@ Added semantic retrieval necessity (`retrieve`), bounded narrow scope labels, ex
 - Adopted owner-approved ADR 0065, replacing mandatory incremental reducer continuity for new versioned runs while preserving legacy recovery and existing effect/permission/memory owners.
 - Aligned product and memory authority, archived child, restored template and resumed A008-0229 Draft design verification. Documentation comparison, local links/fences and diff/template checks pass; no runtime or live call.
 - Signature: Codex (operator/implementation)
+
+## 2026-12-10 — A008-0229 state-driven execution integrated
+
+- Fast-forward integrated implementation 3cde81a and completion record 8ba6b6c on main after the owner-approved A008-0230 / ADR 0065 decision. New product runs replace mandatory model-reducer continuity with bounded operational state, explicit candidate notes, historical evidence lookup and selected-tool dependency predicates. Legacy recovery remains version-dispatched.
+- A008 retains task meaning, authorization, progression, semantic memory and PlatformStore commit. Published @acme-engine/core 0.1.7 supplies pure state preparation; no ACME source modification, task or release was needed. Its existing owner-modified manifests remain untouched.
+- Root/protocol/client and GUI builds pass. Focused gates 85/85 and targeted ACP/Stage 4 compatibility 10/10 pass. Actual host completed 110 reads with child replacement after 55 and historical lookup after 60, stable approximately 20 kB requests and no completed-effect replay; actual batch and write-once checks pass.
+- Final broad core 890/910 and GUI 235/237; detached a417712 baseline 870/899 and 234/237. Every remaining failure name occurs on the baseline. Existing unrelated failures are proposed for bounded backlog triage; no all-green repository claim. The projection-order regression found during verification was fixed and rechecked.
+- Controlled fixtures reach the same 110-read result with zero candidate reducer calls. Synthetic live candidate acceptance passed after initial exact-format failures; live comparative quality remains inconclusive. All ten physical attempts are accounted for (15139 input / 1994 output tokens, 0 SEK documented free endpoint); no further live budget remains. No comparative provider-savings claim.
+- Immutable archive, handoff, evidence/accounting, system/status/memory/map and indexes updated. Frozen charter unchanged, local links checked, CURRENT_TASK restored byte-identically to template, Git whitespace checks pass. No deployment, user-data migration or package publication. Existing hosts adopt the code on their normal guarded restart.
+- Records: [archive](finished/A008-0229_state-driven-execution.md), [handoff](handoffs/A008-0229.md), [evidence](evidence/A008-0229/README.md).
+- Signature: Codex (operator/implementation)

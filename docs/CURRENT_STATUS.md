@@ -1,6 +1,6 @@
 # Current Status — A008
 
-## A008-0229 — state-driven execution (2026-12-10)
+## A008-0229 — state-driven execution (2026-12-10; Complete, integrated)
 
 New product runs replace mandatory model-reducer continuity with bounded,
 revisioned operational state and selective context under ADR 0065. A008 owns
