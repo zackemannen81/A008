@@ -2,11 +2,11 @@
 
 Task ID: A008-0229
 Parent Task: None
-Status: Draft
+Status: Paused
 Owner: Codex (operator/implementation), direction owner Rickard
 Created: 2026-12-10
 Last updated: 2026-12-10
-Charter frozen at: not frozen; decision conflict below requires approval
+Charter frozen at: not frozen; owner approved replacement on 2026-12-10; paused for A008-0230
 
 ## Task Summary
 
@@ -195,7 +195,7 @@ Ordered delivery:
 - [x] Confirm 0228 is already archived and merged via PR #166; close operator records.
 - [x] Allocate A008-0229 on main; publish before Ready.
 - [x] Record draft charter, ownership matrix, delivery order and concrete decision replacement.
-- [ ] Owner approves the recorded contradiction resolution.
+- [x] Owner approves the recorded contradiction resolution (2026-12-10).
 - [ ] Adopt decision child and resolve ACME fit through executable verification.
 - [ ] Freeze and implement the complete A008 charter, run gates and finalize.
 
