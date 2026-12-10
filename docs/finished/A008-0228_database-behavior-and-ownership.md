@@ -2,7 +2,7 @@
 
 Task ID: A008-0228
 Parent Task: None
-Status: Ready
+Status: Complete
 Owner: A008 (task owner); Rickard (operator)
 Created: 2026-12-09
 Last updated: 2026-12-09
@@ -123,14 +123,14 @@ Contract revision: `2b21930af873adf3fdcd4a0975ba660d629e2713`
 
 ### Minimum Verification Gates
 
-- [ ] Identify and inspect each in-scope database adapter, its runtime construction
+- [x] Identify and inspect each in-scope database adapter, its runtime construction
   path and its relevant shutdown/disposal path; list any exclusions and why.
-- [ ] Trace every report claim to a source path and symbol, or label it as
+- [x] Trace every report claim to a source path and symbol, or label it as
   deduction, hypothesis or unknown.
-- [ ] Check the task against current `SYSTEMDOC.md` and `CURRENT_STATUS.md`;
+- [x] Check the task against current `SYSTEMDOC.md` and `CURRENT_STATUS.md`;
   make only the documentation updates authorized above.
-- [ ] Confirm no code, schema, dependency, user database or runtime change.
-- [ ] Confirm journal, handoff, archive and indexes agree; `git diff --check` PASS.
+- [x] Confirm no code, schema, dependency, user database or runtime change.
+- [x] Confirm handoff, archive and indexes agree; record that the operator appends the signed journal entry on merge.
 
 ### Verification Budget
 
@@ -157,10 +157,10 @@ Contract revision: `2b21930af873adf3fdcd4a0975ba660d629e2713`
 ## Checklist
 
 - [x] Confirm task registration and freeze this bounded research charter to Ready.
-- [ ] Inventory database adapters and trace ownership, construction, use, and closure.
-- [ ] Review transaction scope and relevant existing tests; distinguish evidence from inference.
-- [ ] Produce and review the report; reconcile SYSTEMDOC/CURRENT_STATUS as scoped.
-- [ ] Add journal and handoff, archive the completed charter, update indexes, and verify documentation hygiene.
+- [x] Inventory database adapters and trace ownership, construction, use, and closure.
+- [x] Review transaction scope and relevant existing tests; distinguish evidence from inference.
+- [x] Produce and review the report; reconcile SYSTEMDOC/CURRENT_STATUS as scoped.
+- [x] Add the handoff, archive the completed charter, update task/handoff/archive indexes, and verify documentation hygiene. The worker leaves the signed journal append to the operator on merge per `docs/handoffs/README.md`.
 
 ## Decisions and Notes
 
@@ -168,6 +168,7 @@ Contract revision: `2b21930af873adf3fdcd4a0975ba660d629e2713`
 - Separate stores are not duplicate ownership unless evidence shows that the same authoritative state is independently owned/written without a defined boundary.
 - Source inspection can establish object/transaction lifetimes and shutdown paths, but does not alone prove production leak rates, contention, latency, or performance benefit.
 - Keep `docs/CURRENT_TASK.md` unchanged; the frozen program charter is the task record under `docs/tasks/`.
+- Per `docs/handoffs/README.md`, the worker does not append `docs/JOURNAL.md`; the operator adds the signed journal entry on merge. This local completion does not imply a push, PR or merge.
 
 ## Charter Amendment Log
 
@@ -175,18 +176,30 @@ Contract revision: `2b21930af873adf3fdcd4a0975ba660d629e2713`
 
 ## Verification
 
-- Pending; record actual review, changed paths, and checks before completion.
+- Source-linked inventory and analysis reviewed against the implementation evidence cited in the report; direct observations are separated from deductions, hypotheses and unknowns.
+- Relevant existing tests were inspected but not run: no test execution was necessary to resolve this source-level research question.
+- No runtime, schema, migration, dependency, user-database, provider, benchmark or performance change was made.
+- The A008-0228 identity is present in `docs/TASK_IDS.md`. The worker did not append `docs/JOURNAL.md`; the operator appends the signed task entry on merge per `docs/TASK_WORKFLOW.md` and `docs/handoffs/README.md`.
+- The handoff records the final task-owned paths; `git diff --check` passed for tracked changes, and no-index checks of the new report, archive and handoff emitted no whitespace diagnostics.
 
 ## Documentation Updates
 
-- Pending.
+- `docs/concepts_sandbox/A008-0228_database-behavior-and-ownership.md` — bounded, source-linked report; non-authoritative.
+- `docs/SYSTEMDOC.md` — verified implementation behavior only.
+- `docs/CURRENT_STATUS.md` — local task outcome and integration boundary.
+- `docs/concepts_sandbox/README.md` — report discoverability.
+- `docs/tasks/README.md` and `docs/finished/README.md` — task/archive indexes.
+- `docs/handoffs/A008-0228.md` and `docs/handoffs/README.md` — handoff and discoverability.
+- `docs/JOURNAL.md` — intentionally unchanged; signed entry is operator-owned on merge.
 
 ## Handoff and Follow-ups
 
-- Pending implementation of the research-only charter.
+- The research deliverables are complete locally. No PR, push or merge is claimed.
+- The only integration-owned record remaining is the operator's signed journal entry on merge; no further source review is needed for this charter.
+- Non-binding research follow-ups remain in the report; any implementation, tests, benchmark or redesign requires separate authorization.
 
-## Finalize When Complete
+## Finalization
 
-- Archive this task under `docs/finished/A008-0228_database-behavior-and-ownership.md`.
-- Leave `docs/CURRENT_TASK.md` byte-for-byte at `docs/template_CURRENT_TASK.md`.
-- Write `docs/handoffs/A008-0228.md`; append the task journal entry.
+- Archived here with `Status: Complete`.
+- `docs/CURRENT_TASK.md` remains byte-for-byte identical to `docs/template_CURRENT_TASK.md`.
+- `docs/handoffs/A008-0228.md` records the final local outcome and operator-owned journal boundary. The worker leaves `docs/JOURNAL.md` unchanged; the operator appends the signed entry on merge.

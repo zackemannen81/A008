@@ -234,9 +234,29 @@ SQLite-metadata och Git-worktrees. Den skapar en separat branch, registrerar
 sökväg/base och stöder status, keep samt borttagning av en ren worktree.
 Dirty discard nekas. Den slår inte automatiskt ihop eller publicerar ändringar.
 
+På den lokala projekt-runtime-vägen öppnar `ProjectConversationStateStore`
+och `SqliteKnowledgeContext` varsin anslutning till samma projektfil, men de
+använder skilda tabellfamiljer. `LocalMemoryRuntime.close()` stänger båda.
+`PlatformStore` äger i stället Platform-sessioner och körningar; den lokala
+Platform-konfigurationen avvisar en kanonisk filväg som sammanfaller med den
+filbaserade semantiska minnesdatabasen. Samma SQLite-fil innebär alltså inte i
+sig dubbla ägare till samma rader. Se
+[conversation-state-store.ts](../src/runtime/conversation-state-store.ts),
+[sqlite-context.ts](../src/memory/knowledge/sqlite-context.ts),
+[local-memory-runtime.ts](../src/runtime/local-memory-runtime.ts) och
+[platform/local-config.ts](../src/platform/local-config.ts).
+
 [workspace-routes.ts](../src/gui-host/workspace-routes.ts) äger GUI-värdens
 workspace-inställningar och projektbundna operationer. Global rot används för
 nya worktrees; rotvalet exponeras i Parameters → Parallel sessions.
+
+GUI-värden håller en `GuiWorkspaceStore` per host. Den skapas vid första behovet
+av workspace-inställning eller Platform-backend och öppnar en anslutning till
+den konfigurerade SQLite-filen (standardnamn `workspaces.sqlite`); dess
+`ProjectWorkspaceStore` öppnar en andra anslutning till samma fil. De använder skilda tabellfamiljer:
+`A008_gui_workspace_settings` respektive `A008_project_workspace_sessions`.
+`GuiWorkspaceStore.close()` stänger båda anslutningarna, och hostens shutdown
+samt uppstarts-felvägar anropar den.
 
 Nya durable GUI/V3-conversations får en worktree före körbar publicering.
 Coordinator slår upp körningens sparade workspace och skickar dess sökväg som

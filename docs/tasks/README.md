@@ -9,6 +9,10 @@ charter per worker. A worker may copy its charter into `docs/CURRENT_TASK.md`
 on its branch while working, then archives it to `docs/finished/` and restores
 the template before push.
 
+## A008-0228 on this task worktree
+
+- **A008-0228:** Complete locally (research-only; non-authoritative). Report: [report](../concepts_sandbox/A008-0228_database-behavior-and-ownership.md); archive: [charter](../finished/A008-0228_database-behavior-and-ownership.md); [handoff](../handoffs/A008-0228.md). The identity is registered in `docs/TASK_IDS.md`; the signed journal entry remains operator-owned on merge. No runtime or schema changes.
+
 ## A008-0227 on this task worktree
 
 - **A008-0227:** Complete (local, research-only; non-authoritative). Capability/gap report: [report](../concepts_sandbox/A008-0227_execution-architecture-capability-gap-analysis.md); [archive](../finished/A008-0227_execution-architecture-capability-gap-analysis.md); [handoff](../handoffs/A008-0227.md). Evidence baseline is the checked-out `46c6dad`; no adoption or implementation decision was made.

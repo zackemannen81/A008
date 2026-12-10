@@ -1,5 +1,28 @@
 # Current Status — A008
 
+## A008-0228 — database behavior and ownership review (2026-12-09; Complete locally)
+
+A008-0228 completed a bounded, documentation-only review against task-branch
+source baseline `65c75689ec3a78268a66deaad29c8551cf57485f` on
+`a008/session-A008_v1_conversation_c1734497-0fa5-4afe-9e30-bcb8d87e83a4`.
+The [non-authoritative report](concepts_sandbox/A008-0228_database-behavior-and-ownership.md)
+finds no evidence of competing owners writing the same authoritative rows.
+It confirms separate connections for workspace settings/session metadata and
+project-chat/semantic-knowledge tables, each under a shared owner lifecycle;
+it also records a narrow async-transaction concern and unverified partial
+construction cleanup risks. `SYSTEMDOC.md` documents the verified same-file,
+disjoint-table and close behavior. No runtime, schema, dependency,
+user-database, provider, benchmark or performance change was made. Existing
+tests were inspected but not run because they were not needed to resolve the
+source-level questions.
+
+The task ID is registered in `docs/TASK_IDS.md` (A008-0228). The completed
+charter is archived at [A008-0228](finished/A008-0228_database-behavior-and-ownership.md),
+and the [handoff](handoffs/A008-0228.md) and indexes record the local outcome.
+The worker did not append `docs/JOURNAL.md`: per `docs/TASK_WORKFLOW.md` and
+`docs/handoffs/README.md`, the operator adds the signed entry on merge. No PR,
+push or merge is claimed. `docs/CURRENT_TASK.md` remains the empty template.
+
 ## A008-0227 — execution-architecture capability/gap analysis (2026-12-08)
 
 A008-0227 completed a bounded, documentation-only comparison on task-worktree

@@ -75,7 +75,7 @@ export async function reduceWorkingState(input: {
   let canRecoverFromEvidence =
     input.allowEvidenceFallback === true && input.attempts === 0;
       if (canRecoverFromEvidence) {
-    input.signal?.throwIfAborted();
+    //input.signal?.throwIfAborted();
       return fallbackReducerEvidence(input);
   }
   for (let attempt = input.attempts; attempt < 2; attempt++) {

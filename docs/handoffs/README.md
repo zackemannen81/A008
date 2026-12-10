@@ -3,7 +3,7 @@
 Discoverability: naming convention `A008-NNNN.md`.
 Member state: required. Every member declares a `Status:` line.
 
-Latest research handoff: [A008-0227](A008-0227.md) — execution-architecture capability/gap analysis; non-authoritative research only.
+Latest research handoff: [A008-0228](A008-0228.md) — database behavior and ownership review; non-authoritative research only.
 
 Latest implementation handoff: [A008-0225](A008-0225.md) — terminal workflow receipts and guarded host restart; integrated in PR #161. See `CURRENT_STATUS.md` for the verification boundary and remaining acceptance work.
 
