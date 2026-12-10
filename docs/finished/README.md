@@ -2,7 +2,7 @@
 
 Discoverability: naming convention `A008-NNNN_task-slug.md`.
 
-Latest archive: [A008-0227_execution-architecture-capability-gap-analysis.md](A008-0227_execution-architecture-capability-gap-analysis.md) — Complete (local research only; no adoption/implementation claim).
+Latest archive: [A008-0228_database-behavior-and-ownership.md](A008-0228_database-behavior-and-ownership.md) — Complete (local research only; no runtime/schema change; operator appends the signed journal entry on merge).
 
 A008-0220 remains Complete (local integration); that implementation is present in the current main baseline, but its archive status is not a post-merge acceptance result.
 
