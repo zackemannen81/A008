@@ -2959,3 +2959,14 @@ Added semantic retrieval necessity (`retrieve`), bounded narrow scope labels, ex
 - Immutable archive, handoff, evidence/accounting, system/status/memory/map and indexes updated. Frozen charter unchanged, local links checked, CURRENT_TASK restored byte-identically to template, Git whitespace checks pass. No deployment, user-data migration or package publication. Existing hosts adopt the code on their normal guarded restart.
 - Records: [archive](finished/A008-0229_state-driven-execution.md), [handoff](handoffs/A008-0229.md), [evidence](evidence/A008-0229/README.md).
 - Signature: Codex (operator/implementation)
+
+
+## 2026-12-10 — A008-0231 selective knowledge persistence integrated
+
+- Allocated A008-0231 on main in ef3faa3, reviewed the owner's information/persistence proposal, audited 28 tables/119 columns and recorded a measured baseline before Ready (c948f01).
+- Integrated implementation 5534e5c and closure f3b3a18 by operator fast-forward. ADR 0066 retains semantic/model ownership and schema 5 while ordinary local writes stage/coalesce affected records and new audit tails. Full integrity and explicit bulk contracts remain; no PlatformStore or ACME change was needed.
+- Root/protocol/client builds, independent offline packed consumers and 14/14 SQLite/parity checks pass. Fixed responses preserve model requests/order. Actual old-source read/checkpoint/write/reopen passes in both directions. Before older writers, current explicit persist supplies the documented canonical audit checkpoint.
+- At 100k synthetic claims, one reinforcement serializes 1667 versus 245916339 bytes and takes 4.2 versus 3719.3 ms in single instrumented samples. Disk/index/WAL sizes remain unchanged; no production-percentile or model-quality claim.
+- Broad core: 896/917 pass; 20 known baseline failures and one startup timeout that passes isolated. No newly unresolved regression; existing lint findings remain, none new. Zero live provider calls/cost and no user-database cutover, deployment or publication.
+- Immutable archive: docs/finished/A008-0231_information-persistence-redesign.md. Handoff: docs/handoffs/A008-0231.md. Evidence: docs/evidence/A008-0231/README.md. CURRENT_TASK restored byte-for-byte before push; separate owner root input remains untouched/untracked.
+- Signature: Codex (operator)

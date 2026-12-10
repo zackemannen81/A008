@@ -1,6 +1,6 @@
 # A008-0231 verification evidence
 
-Status: Complete local verification; operator integration recorded in handoff/journal
+Status: Complete; integrated on main, with signed journal and handoff
 Date: 2026-12-10
 Boundary: synthetic local fixtures, zero live provider requests/cost, no user database cutover
 
