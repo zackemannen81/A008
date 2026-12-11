@@ -284,17 +284,17 @@ test("a failed extraction degrades the ingest rather than losing the evidence", 
   }
 });
 
-test("native vision resolves a contained image from sniffed bytes and traversal never reaches the reader", () => {
+test("native vision resolves a contained image from sniffed bytes and traversal never reaches the reader", async () => {
   const { runtime, opened } = fixture();
   try {
-    const attachment = runtime.resolveImageAttachment(
+    const attachment = await runtime.resolveImageAttachment(
       `source:${HASH}/photo.png`,
     );
     assert.equal(attachment.mediaType, "image/png");
     assert.match(attachment.dataRef, /^data:image\/png;base64,/u);
     assert.equal(opened.length, 1, "the contained image is read exactly once");
     opened.length = 0;
-    assert.throws(
+    await assert.rejects(
       () => runtime.resolveImageAttachment("source:../secret.png"),
       /escapes the configured store root/u,
     );

@@ -1,4 +1,4 @@
-import { createCanvas, Image } from "@napi-rs/canvas";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { ChatError } from "../core/errors.js";
 import { IMAGE_GIF, IMAGE_WEBP } from "../ingest/types.js";
 
@@ -10,18 +10,18 @@ const INITIAL_MAX_EDGE = 1920;
  * Oversized PNG/JPEG/WebP screenshots are reduced before they are copied into
  * every Responses request. GIFs remain unmodified to preserve animation.
  */
-export function prepareVisionImage(
+export async function prepareVisionImage(
   source: Uint8Array,
   mediaType: string,
-): { mediaType: string; bytes: Buffer } {
+): Promise<{ mediaType: string; bytes: Buffer }> {
   const original = Buffer.from(source);
   if (original.length <= MAX_INLINE_IMAGE_BYTES || mediaType === IMAGE_GIF) {
     return { mediaType, bytes: original };
   }
 
   try {
-    const image = new Image();
-    image.src = original;
+    // Dimensions may be available before native decoding finishes.
+    const image = await loadImage(original);
     if (!image.width || !image.height) {
       throw new Error("Image has no decodable dimensions.");
     }
