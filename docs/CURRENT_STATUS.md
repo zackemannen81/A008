@@ -1,5 +1,14 @@
 # Current Status — A008
 
+## A008-0234 — runtime information continuity (local benchmark candidate)
+
+Local branch fixes loss of recent dialogue and completed tool results under the
+existing request ceiling. Version-bound recovery preserves complete rounds; old
+checkpoints retain their previous policy. Raw trace limits are improved. No
+semantic-memory migration or production cutover. Build and targeted local tests
+pass, with one pre-existing ACME parity failure reproduced with baseline source
+modules. No live model or VTB acceptance run yet. See [handoff](handoffs/A008-0234.md).
+
 ## A008-0233 — implementation in progress, session-limit checkpoint
 
 Owner approved the schema and autonomous implementation. Candidate canonical storage,

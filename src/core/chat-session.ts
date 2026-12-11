@@ -309,6 +309,9 @@ export class ChatSession {
       throw new ChatError("configuration", "Working-context limits must be positive finite integers.");
     const initialResume = suppliedTools?.durableWorkingContext?.recovery?.resume ?? suppliedTools?.continuation?.recovery?.resume;
     const stateDriven = !!working && (initialResume ? !!initialResume.operational : working.stateDrivenEnabled === true);
+    // New runs retain complete decision evidence until the existing hard request ceiling.
+    // Existing checkpoints retain the policy under which they were committed.
+    const retainCompleteRounds = stateDriven && (!initialResume || initialResume.operational?.retainCompleteRounds === true);
     const workflowEnabled = !stateDriven && working?.workflowEnabled === true;
     const toolContext = working ? new RuntimeToolContext(suppliedTools!.definitions, stateDriven ? operationalTools : workflowEnabled ? [workflowProgressTool] : []) : undefined;
     const durable = suppliedTools?.durableWorkingContext;
@@ -322,7 +325,7 @@ export class ChatSession {
           },
         }),
         ...(durable?.recovery ? { recovery: durable.recovery } : {}),
-        // Keep the latest complete round intact, including parallel calls/results.
+        // Legacy policies use this tail limit. New operational runs retain complete rounds until the hard request ceiling.
         recentRawInteractions: workflowEnabled
           ? suppliedTools.continuation?.recentRawInteractions ?? 8
           : Math.min(suppliedTools.continuation?.recentRawInteractions ?? 1, 1),
@@ -405,7 +408,7 @@ export class ChatSession {
         ...(memoryUsage ? { memoryUsage: memoryUsage.snapshot() } : {}),
         version: 1, state, recentInteractions, completedInteractions: rawInteractions.length, usedToolCallIds: [...usedIds],
         ...(workflow ? { workflow } : {}),
-        ...(operational ? { operational: { snapshot: operational, selectedTools: toolContext?.selectedNames ?? [] } } : {}),
+        ...(operational ? { operational: { snapshot: operational, selectedTools: toolContext?.selectedNames ?? [], ...(retainCompleteRounds ? { retainCompleteRounds: true as const } : {}) } } : {}),
         routeId: selectedPressureRouteId ?? `working-context:${this.#model}`,
         ...(!operational ? { reduction: { version: 1 as const, sourceRevision: rawInteractions.length, generation: projectionGeneration + 1,
           phase, attempts: reductionAttempts, truncated: reductionTruncated, selectedTools: toolContext?.selectedNames ?? [] } } : {}),
@@ -530,7 +533,7 @@ export class ChatSession {
           return measureRequest(request(candidate), budget!.maximumBytes, true);
         };
         if (stateDriven) {
-          compactedInteractions = Math.max(0, rawInteractions.length - 1);
+          if (!retainCompleteRounds) compactedInteractions = Math.max(0, rawInteractions.length - 1);
           wire = [...baseWire, ...rawInteractions.slice(compactedInteractions).flatMap(r => r.messages)];
         }
         const rawTailCount = rawInteractions.length - compactedInteractions;
@@ -644,7 +647,7 @@ export class ChatSession {
         if (memoryUsage) validateBudget(options.invocation?.budget, JSON.stringify(currentRequest.messages));
         options.signal?.throwIfAborted();
         if (working?.maximumRequestBytes !== undefined && Buffer.byteLength(JSON.stringify(currentRequest), "utf8") > working.maximumRequestBytes)
-          throw new ChatError("configuration", "Working context exceeds the runtime request byte budget; nothing dispatched.");
+          throw new ChatError("configuration", "Working context exceeds the runtime request byte budget; nothing dispatched." + (retainCompleteRounds ? " Completed evidence has not been silently discarded." : ""));
         if (currentBudget) {
           measureRequest(currentRequest, currentBudget.maximumBytes);
         }
@@ -865,7 +868,7 @@ export class ChatSession {
           if (operational) {
             operational = observeOperationalRound(operational, rawInteractions.at(-1)!, working!.maximumStateBytes, pendingOperational ?? operational.value);
             pendingOperational = undefined;
-            compactedInteractions = Math.max(0, rawInteractions.length - 1);
+            if (!retainCompleteRounds) compactedInteractions = Math.max(0, rawInteractions.length - 1);
           }
           reductionAttempts = 0; reductionTruncated = false;
           await persistBoundary("pending");

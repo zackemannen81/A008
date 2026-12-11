@@ -61,6 +61,9 @@ test("off mode emits nothing and raw mode truncates oversized payloads", async (
   const text = readFileSync(file, "utf8");
   assert.equal(text.includes("super-secret-key"), false);
   assert.match(text, /truncated/u);
+  const event = text.trim().split("\n").map(line => JSON.parse(line)).find(entry => entry.traceId === "trace-1");
+  assert.equal(event.truncated, true);
+  assert.ok(typeof event.payload === "string" && event.payload.length > 10);
   assert.equal(text.includes("process.env"), false);
   assert.equal(text.includes("NVIDIA_API_KEY"), false);
 });
@@ -135,4 +138,17 @@ test("traced fetch labels semantic HTTP calls by operation", async () => {
   await tracer.flush();
   const recorded = readFileSync(file, "utf8");
   assert.match(recorded, /"operation":"knowledge_analysis"/u);
+});
+
+test("raw default retains heavily escaped HTTP payload larger than the former event cap", async () => {
+  const isolated = isolatedMemoryEnv();
+  const file = isolated.directory + "/large-raw.jsonl";
+  const tracer = createDebugTracer({ mode: "raw", surface: "test", filePath: file, secrets: ["fixture-secret-key"] });
+  const body = JSON.stringify({ content: ('quoted "line"\n').repeat(12000), secret: "fixture-secret-key", end: "final-marker" });
+  tracer.emit({ traceId: "large", surface: "test", phase: "provider_http_request", payload: { body } });
+  await tracer.flush();
+  const event = readFileSync(file, "utf8").trim().split("\n").map(line => JSON.parse(line)).find(entry => entry.traceId === "large");
+  assert.equal(event.truncated, undefined);
+  assert.equal(JSON.parse(event.payload.body).end, "final-marker");
+  assert.equal(JSON.parse(event.payload.body).secret, "[redacted]");
 });

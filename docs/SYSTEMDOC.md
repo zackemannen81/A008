@@ -56,11 +56,15 @@ reported tool success is not proof of arbitrary task completion. Mutation or
 unknown effects advance the observation epoch; older evidence is historical.
 Operation predicates record success at execution time, never ongoing validity.
 
-Provider requests retain the original task/retrieval input and runtime-owned
-workspace locks, current state and one complete raw native tool round. The existing
-exact route/request-byte guard remains authoritative. There is no mandatory
-planner or model reducer for this version. Oversized mandatory context fails
-closed. Accumulated evidence does not enter every request: `a008_read_evidence`
+Provider requests retain the original task/retrieval input, runtime-owned
+workspace locks and current state. A008-0234 local candidate: newly started
+operational runs retain every complete native tool round until the existing
+request-byte ceiling refuses dispatch; no silent automatic eviction. The
+checkpoint carries retainCompleteRounds=true and cannot change policy midway.
+Older operational checkpoints keep their one-round policy. There is no new
+planner, reducer or model call. Retained raw rounds increase request volume and
+recovery snapshot size; this is a continuity-first benchmark candidate, not an
+optimal long-run selection algorithm. For older retained evidence, `a008_read_evidence`
 returns a 3,000-character page from existing run-scoped terminal activity through
 private IPC. This is retained historical activity, subject to existing activity
 retention/truncation, not an unlimited raw-output archive. `a008_update_execution`
@@ -91,6 +95,17 @@ external client ownership are unchanged.
 The earlier reducer/workflow sections below describe legacy recovery behavior
 where they differ from this version. Verification and limits:
 [A008-0229 evidence](evidence/A008-0229/README.md).
+
+### A008-0234 dialogue and diagnostic repair (local candidate)
+
+The worker receives complete text for up to four recent dialogue messages
+(two completed turns), under the existing invocation/request limits. Retrieval
+classification retains its existing 1,000-character excerpts. No memory item
+projection, classifier contract or extraction behavior is changed.
+Explicit raw tracing defaults to 8 Mi characters per event and 256 MiB per file;
+safe-mode defaults are unchanged. Oversized escaped payloads retain the largest
+prefix that fits when possible; truncation remains explicitly marked. Raw logs
+remain sensitive local diagnostics. See [handoff](handoffs/A008-0234.md).
 
 ## Durable workflow progress receipt (A008-0225)
 

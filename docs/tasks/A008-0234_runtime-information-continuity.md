@@ -1,6 +1,6 @@
 ﻿# A008-0234 - Runtime information continuity repair
 
-Status: Ready
+Status: In Progress — local candidate verified; owner benchmark pending
 Owner: Rickard (operator), Brittan (delegated operator/implementation)
 Date: 2026-12-11
 Baseline: 02e196f (local clone C:/code/a008-brittans_edit)
@@ -25,6 +25,7 @@ Build passes; content-dependent regression tests and relevant existing tests pas
 ## Checklist
 - [x] Read governance, inspect failure, verify clean baseline (37/37 focused tests).
 - [x] Freeze task before source edits.
-- [ ] Implement scoped repair.
-- [ ] Verify and review diff.
-- [ ] Record local handoff and owning documentation.
+- [x] Implement scoped repair.
+- [x] Verify and review diff (focused suites, baseline failure comparison).
+- [x] Record local handoff and owning documentation.
+- [ ] Owner benchmark / integration decision; no live acceptance or publication claimed.

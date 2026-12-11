@@ -126,7 +126,7 @@ export interface RunContinuationCheckpointWrite {
 export interface RunContinuationRecovery {
   readonly memoryUsage?: MemoryUsageSnapshot;
   readonly version: 1;
-  readonly operational?: { readonly snapshot: OperationalSnapshot; readonly selectedTools: readonly string[] };
+  readonly operational?: { readonly snapshot: OperationalSnapshot; readonly selectedTools: readonly string[]; readonly retainCompleteRounds?: true };
   readonly reduction?: {
     readonly version: 1; readonly sourceRevision: number; readonly generation: number;
     readonly phase: "pending" | "ready"; readonly attempts: number; readonly truncated: boolean;
@@ -173,6 +173,8 @@ export function validateContinuationRecovery(
   if (value.operational) {
     if (value.reduction || value.workflow || value.operational.snapshot.revision !== value.completedInteractions + 1 ||
       !Array.isArray(value.operational.selectedTools) || value.operational.selectedTools.length > 16 || value.operational.selectedTools.some(n => typeof n !== "string")) invalid("Invalid operational recovery metadata");
+    if (value.operational.retainCompleteRounds !== undefined &&
+        (value.operational.retainCompleteRounds !== true || compacted !== 0)) invalid("Incomplete retained operational context");
     validateOperationalSnapshot(value.operational.snapshot, value.state.runId, maximumStateBytes);
     const allRefs = new Set(Array.from({ length: value.completedInteractions }, (_, i) => value.state.runId + ":" + (i + 1)));
     if (value.operational.snapshot.value.notes.some(n => n.sourceRefs.some(r => !allRefs.has(r))) || value.operational.snapshot.value.observations.some(o => !allRefs.has(o.sourceRef))) invalid("Unbound operational evidence");
