@@ -1,0 +1,30 @@
+﻿# A008-0234 - Runtime information continuity repair
+
+Status: Ready
+Owner: Rickard (operator), Brittan (delegated operator/implementation)
+Date: 2026-12-11
+Baseline: 02e196f (local clone C:/code/a008-brittans_edit)
+Authority: explicit owner delegation in conversation; PC-LF-03/04/07/10 at 02e196f; ADR 0065, 0057, 0061, 0062.
+This frozen charter is independent of unfinished A008-0233. Preserve its CURRENT_TASK and handoff on integration. Owner-provided isolated clone is the approved working location. Allocation on local main; no remote publication in this task.
+
+## Goal
+Prevent the demonstrated loss of prior plan and tool-result content during ordinary execution. Establish a controlled benchmark candidate, not an unverified claim of optimal long-run context selection.
+
+## Primary deliverable
+Local code, focused tests and documentation; no release or production data changes.
+
+## Scope / necessity
+- PC-LF-03/10: recent dialogue must retain the full referenced plan; keep classification scope unchanged. Verify exact tail content in the worker request.
+- PC-LF-03/04/07, ADR 0065/0057: preserve complete tool rounds within the existing request ceiling for newly started operational runs; stop visibly rather than silently discard necessary content. Existing legacy checkpoints retain their previous policy. Verify multi-round dependency, native bindings, recovery and budget rejection.
+- PC-LF-04/10: raw trace currently loses the actual HTTP bodies through double escaping; preserve full ordinary benchmark payloads under explicit bounded raw logging and retain useful prefixes when truncated. Verify redaction and limits.
+- No new model calls, reducer, dependencies, semantic memory changes, schema migration, permissions or provider changes. No remote push/deployment. No live paid verification in this task; user performs comparative benchmark separately.
+
+## Definition of done
+Build passes; content-dependent regression tests and relevant existing tests pass or named blockers are recorded. Request ceiling and no-replay guards remain in force. Document retention cost and limitations; no claim of real model progression without benchmark.
+
+## Checklist
+- [x] Read governance, inspect failure, verify clean baseline (37/37 focused tests).
+- [x] Freeze task before source edits.
+- [ ] Implement scoped repair.
+- [ ] Verify and review diff.
+- [ ] Record local handoff and owning documentation.
