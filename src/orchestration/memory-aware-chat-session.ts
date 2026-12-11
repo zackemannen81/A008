@@ -1,3 +1,4 @@
+import { memoryUsageFingerprint } from "../core/memory-usage.js";
 import { ChatSession, type SendMessageOptions } from "../core/chat-session.js";
 import { chatContentText } from "../core/chat-content.js";
 import { currentScope } from "../core/current-scope.js";
@@ -217,6 +218,14 @@ export class MemoryAwareChatSession {
       this.#validateMemoryResult(memory, request);
       const prompt = this.#promptComposer.compose(memory.projection, message);
       const sendOptions: SendMessageOptions = {
+        ...(memory.projection.projection.items.length ? { memoryUsage: {
+          turnKey: `${this.#context.projectId}:${this.#context.conversationId}:${taskId}`,
+          bindings: memory.projection.projection.items.map(item => item.evidenceId ? {
+            knowledgeId: item.id, evidenceId: item.evidenceId,
+            fingerprint: memoryUsageFingerprint({ label: item.label, proposition: item.proposition, currentState: item.currentState }),
+            ...(item.semanticAddress === undefined ? {} : { semanticAddress: item.semanticAddress }),
+          } : null),
+        } } : {}),
         invocation: {
           systemMessages: [
             ...(this.#systemInstructions ? [this.#systemInstructions] : []),

@@ -1,3 +1,4 @@
+import { memoryUsageSnapshotSchema, type MemoryUsageSnapshot } from "./memory-usage.js";
 import { validateOperationalSnapshot, type OperationalSnapshot } from "./operational-state.js";
 import { ChatError } from "./errors.js";
 import type { ChatWireMessage } from "./types.js";
@@ -123,6 +124,7 @@ export interface RunContinuationCheckpointWrite {
 
 /** Rebuild data for a completed boundary, never a list of operations to execute. */
 export interface RunContinuationRecovery {
+  readonly memoryUsage?: MemoryUsageSnapshot;
   readonly version: 1;
   readonly operational?: { readonly snapshot: OperationalSnapshot; readonly selectedTools: readonly string[] };
   readonly reduction?: {
@@ -149,6 +151,7 @@ export function validateContinuationRecovery(
   value: RunContinuationRecovery,
   maximumStateBytes: number,
 ): RunContinuationRecovery {
+  if (value.memoryUsage !== undefined) memoryUsageSnapshotSchema.parse(value.memoryUsage);
   if (value.version !== 1 || !Number.isSafeInteger(value.completedInteractions) ||
       value.completedInteractions < 1 || !Array.isArray(value.recentInteractions) ||
       ((value.reduction || value.operational) ? value.recentInteractions.length > value.completedInteractions : value.recentInteractions.length >= value.completedInteractions) ||

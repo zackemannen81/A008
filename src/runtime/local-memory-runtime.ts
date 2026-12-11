@@ -855,6 +855,7 @@ export class LocalMemorySession {
                 taskId,
                 message,
                 answer,
+                ...(memoryResult.completion.memoryUsage === undefined ? {} : { runtimeUsage: memoryResult.completion.memoryUsage }),
                 retrievedContext:
                   memoryResult.memory.projection.projection.items,
                 applicabilityScopes: [...LOCAL_MEMORY_SCOPES],

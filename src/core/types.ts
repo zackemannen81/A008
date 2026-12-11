@@ -145,6 +145,7 @@ export interface ChatExecutionEvidence {
 }
 
 export interface ChatCompletion {
+  readonly memoryUsage?: import("./memory-usage.js").MemoryUsageSnapshot;
   /** Opaque native continuation items; excluded from committed chat. */
   readonly responseItems?: readonly Record<string, unknown>[];
   readonly message: ChatTextMessage;

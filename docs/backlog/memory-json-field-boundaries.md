@@ -1,6 +1,6 @@
 # Följ upp gränserna för minnets JSON-fält
 
-Status: Proposed, unallocated
+Status: In Progress under A008-0233
 Created: 2026-12-11
 Origin: Ägarens granskning av A008-0232
 
@@ -43,3 +43,9 @@ Klart när varje JSON-fält har dokumenterat kontrakt och motivering, relevanta
 validerings-/frågekontroller samt ett redovisat beslut: behåll, begränsa eller
 flytta informationen till kolumner/relationer. Eventuella ändringar behöver en
 separat avgränsad implementation; denna backloggpost ändrar inte schema eller kod.
+
+## Aktivering
+
+Ägaren godkände schemaförslaget och inkluderade denna uppföljning i A008-0233
+2026-12-11. Den är inte avslutad: kandidatens kontraktstester finns, men audit,
+lagringsintegration och uppföljning av faktiska payloads återstår.

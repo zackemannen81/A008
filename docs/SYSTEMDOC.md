@@ -1,5 +1,10 @@
 # System Document — aktuell implementation
 
+Implementation checkpoint A008-0233: canonical schema/store are candidates, not
+the ordinary persistence path. Runtime usage wiring is under verification. Do not
+treat this working branch as accepted behavior. [Detailed resume state](handoffs/A008-0233.md).
+
+
 Designstatus 2026-12-11: [MEMORY_TARGET.md](MEMORY_TARGET.md) beskriver godkänd
 målbild; [schemaförslaget](concepts_sandbox/A008-0232_memory-schema-proposal.md)
 är ännu Proposed. A008-0232 ändrar endast dokumentation. Befintligt schema 5 och

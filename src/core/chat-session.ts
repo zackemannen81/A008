@@ -1,3 +1,4 @@
+import { MemoryUsageLedger, MemoryUsageStream, decodeMemoryUsage, MEMORY_USAGE_INSTRUCTION, type MemoryUsageBinding } from "./memory-usage.js";
 import { operationalTools, executionToolNames, UPDATE_STATE, READ_EVIDENCE, EXECUTE_OPERATIONS, initialOperationalState, observeOperationalRound, updateOperationalNotes, projectOperationalState, parseOperations, executeOperations, type OperationalState } from "./operational-state.js";
 import { reduceWorkingState, ReductionPausedError } from "./working-state-reducer.js";
 import { randomUUID } from "node:crypto";
@@ -59,6 +60,7 @@ export interface ChatSessionOptions {
 }
 
 export interface SendMessageOptions extends ChatCallbacks {
+  readonly memoryUsage?: { readonly turnKey: string; readonly bindings: readonly (MemoryUsageBinding | null)[] };
   readonly prepareTools?: (
     signal: AbortSignal,
     budgets: import("./runtime-preferences.js").RuntimeBudgets,
@@ -389,6 +391,7 @@ export class ChatSession {
       currentNextAction ??= "Continue from the verified checkpoint; do not replay prior tools";
     }
     let selectedPressureRouteId: string | undefined = resume?.routeId.startsWith("working-context:") ? undefined : resume?.routeId;
+    const memoryUsage = options.memoryUsage ? new MemoryUsageLedger(options.memoryUsage.turnKey, options.memoryUsage.bindings, resume?.memoryUsage) : undefined;
     const persistBoundary = async (phase: "pending" | "ready") => {
       if (!durable || rawInteractions.length === 0) return;
       const state = continuationState ?? { version: "a008_run_continuation_state_v1" as const, runId, verifiedFacts: [], hypotheses: [], completedActions: [] };
@@ -399,6 +402,7 @@ export class ChatSession {
         }),
       })));
       const recovery: RunContinuationRecovery = {
+        ...(memoryUsage ? { memoryUsage: memoryUsage.snapshot() } : {}),
         version: 1, state, recentInteractions, completedInteractions: rawInteractions.length, usedToolCallIds: [...usedIds],
         ...(workflow ? { workflow } : {}),
         ...(operational ? { operational: { snapshot: operational, selectedTools: toolContext?.selectedNames ?? [] } } : {}),
@@ -632,7 +636,12 @@ export class ChatSession {
         let contentStreamed = false;
         let reasoningStreamed = false;
         const currentBudget = tools?.continuation?.pressure?.routeBudget;
-        const currentRequest = request(wire);
+        const ordinaryRequest = request(wire);
+        const currentRequest = memoryUsage ? { ...ordinaryRequest, messages: ordinaryRequest.messages.map((entry, index) =>
+          index === 0 && entry.role === "system" ? { ...entry, content: `${entry.content}\n\n${MEMORY_USAGE_INSTRUCTION}` } : entry),
+        } : ordinaryRequest;
+        const usageStream = memoryUsage ? new MemoryUsageStream() : undefined;
+        if (memoryUsage) validateBudget(options.invocation?.budget, JSON.stringify(currentRequest.messages));
         options.signal?.throwIfAborted();
         if (working?.maximumRequestBytes !== undefined && Buffer.byteLength(JSON.stringify(currentRequest), "utf8") > working.maximumRequestBytes)
           throw new ChatError("configuration", "Working context exceeds the runtime request byte budget; nothing dispatched.");
@@ -648,12 +657,22 @@ export class ChatSession {
                 onDelta: (delta) => {
                   if (delta.type === "content") contentStreamed = true;
                   else reasoningStreamed = true;
-                  options.onDelta?.(delta);
+                  if (delta.type === "content" && usageStream) {
+                    const visible = usageStream.push(delta.text);
+                    if (visible) options.onDelta?.({ ...delta, text: visible });
+                  } else options.onDelta?.(delta);
                 },
               },
           options.signal,
         );
         options.signal?.throwIfAborted();
+        if (memoryUsage) {
+          const decoded = decodeMemoryUsage(completion.message.content);
+          memoryUsage.accept(decoded.reports);
+          completion = { ...completion, message: { ...completion.message, content: decoded.content }, memoryUsage: memoryUsage.snapshot() };
+          const tail = usageStream?.finish();
+          if (tail) options.onDelta?.({ type: "content", text: tail });
+        }
         if (completion.message.role !== "assistant") {
           throw new ChatError(
             "invalid_response",

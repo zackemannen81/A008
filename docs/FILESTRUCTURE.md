@@ -1,5 +1,11 @@
 # File Structure
 
+A008-0233 work in progress: `src/memory/knowledge/canonical-{contracts,schema,store,migration}.ts`,
+`src/core/memory-usage.ts`, `src/runtime/source-evidence-store.ts`; tests under
+`test/knowledge-model/` and `test/memory-usage.test.ts`. [Checkpoint](handoffs/A008-0233.md),
+[evidence](evidence/A008-0233/README.md). These additions are not a completed migration.
+
+
 Memory design ownership (A008-0232):
 
 - [MEMORY_TARGET.md](MEMORY_TARGET.md): current approved semantic target, owned chapter of CURRENT_MEMORY_MODEL.

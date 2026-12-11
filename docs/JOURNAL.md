@@ -2979,3 +2979,12 @@ Added semantic retrieval necessity (`retrieve`), bounded narrow scope labels, ex
   verification and closure, including JSON follow-up. Allocated A008-0233 on main.
 - A008-0232 changed documentation only; schema 5 remains operational at allocation.
 - Signature: Codex (operator)
+
+## 2026-12-11 — A008-0233 session-limit checkpoint (not integration)
+
+- Owner requested immediate documentation save near the weekly session limit.
+- Task remains In Progress; candidate schema/source ownership and usage code are
+  unfinished. Default persistence remains schema 5; no production migration.
+- Resume: docs/handoffs/A008-0233.md. Verification limits and exact next steps recorded.
+- No completion, merge or deployment claimed. Final integration entry remains due.
+- Signature: Codex (operator, checkpoint only)

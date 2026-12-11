@@ -1,5 +1,13 @@
 # Current Status — A008
 
+## A008-0233 — implementation in progress, session-limit checkpoint
+
+Owner approved the schema and autonomous implementation. Candidate canonical storage,
+source ownership and runtime usage code exist, but migration/default-path integration
+and acceptance are incomplete. Ordinary memory persistence remains schema 5.
+Latest tree is unverified after the last compiler fix. [Resume checkpoint](handoffs/A008-0233.md).
+
+
 ## A008-0232 — dokumenterad minnesmålbild och schemaförslag (2026-12-11)
 
 [Godkänd målbild](MEMORY_TARGET.md) och [ADR 0067](adr/0067-memory-target-and-usage.md)

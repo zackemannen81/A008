@@ -1,5 +1,8 @@
 # Integration Handoffs
 
+Latest in-progress checkpoint: [A008-0233](A008-0233.md) — session-limit save; implementation and acceptance incomplete.
+
+
 Latest design handoff: [A008-0232](A008-0232.md) — Complete locally; memory target recorded, schema Proposed for owner review.
 
 Discoverability: naming convention `A008-NNNN.md`.

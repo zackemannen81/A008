@@ -1,5 +1,8 @@
 # Task Charters
 
+Active task: [A008-0233](A008-0233_memory-schema-implementation.md) — In Progress; [resume checkpoint](../handoffs/A008-0233.md).
+
+
 Latest documentation completion: [A008-0232](A008-0232_memory-target-and-schema-review.md) — Complete locally; approved memory target and Proposed schema awaiting owner review.
 
 Current completion: [A008-0231](A008-0231_information-persistence-redesign.md) — Complete;

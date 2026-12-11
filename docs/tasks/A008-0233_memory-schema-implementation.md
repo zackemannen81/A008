@@ -2,7 +2,7 @@
 
 Task ID: A008-0233
 Parent Task: None
-Status: Ready
+Status: In Progress
 Owner: Codex (operator/implementation)
 Created: 2026-12-11
 Charter frozen at: 2026-12-11, before substantive implementation
@@ -113,3 +113,23 @@ completion authorized by owner's autonomous task request; no package publication
 ## Charter Amendment Log
 
 None.
+
+### Implementation checkpoint — 2026-12-11
+
+- Canonical schema, closed JSON contracts and transactional store implemented as
+  an isolated candidate; not yet the ordinary persistence path. Seven focused
+  synthetic checks passed before runtime usage integration.
+- Whole-run usage protocol uses an explicit structured prefix on ordinary
+  assistant output, stripped from visible/history text; no private reasoning
+  parser or extra usage-identification call. Ledger binds positions internally,
+  retains refutation and checkpoints through existing runtime recovery.
+- Runtime wiring/commit ordering is in progress, not accepted yet. Canonical
+  migration/legacy variant mapping and default-path integration remain required.
+- No production database, provider or ACME changes so far; zero live calls.
+
+### Immediate session-limit checkpoint — 2026-12-11
+
+Owner requested immediate documentation save. Task remains In Progress; not
+complete or accepted. Resume from [detailed checkpoint](../handoffs/A008-0233.md). Latest tree
+has unverified migration/schema refinements; start with build and focused tests.
+Ordinary persistence is still schema 5. No production cutover or live calls.
