@@ -14,6 +14,7 @@ reviewed replacement charter and resolved trust boundary.
 
 | Proposal | Status | Current relationship |
 | --- | --- | --- |
+| [`memory-json-field-boundaries.md`](memory-json-field-boundaries.md) | Proposed, unallocated | Owner-requested follow-up of memory JSON contracts, growth and ownership; prevent catch-all payloads. |
 | [`baseline-regression-fixtures-0229.md`](baseline-regression-fixtures-0229.md) | Proposed | Existing broad-suite failures reproduced on a417712 during A008-0229; exact comparison is retained, no unrelated repair in the replacement task. |
 | [`remove-project-chat-with-main-chat-confirmation.md`](remove-project-chat-with-main-chat-confirmation.md) | Paused as A008-0210 | Main-chat-only confirmation remains blocked on a host-verifiable identity/authorization boundary. |
 | [`project-open-create-delete-actions.md`](project-open-create-delete-actions.md) | Stopped/superseded by allocated A008-0214 | Original root/main-chat, worktree lifecycle and project-unlink proposal; inactive pending a reviewed replacement charter and resolved trust boundary. |

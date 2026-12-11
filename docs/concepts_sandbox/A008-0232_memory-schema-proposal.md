@@ -95,6 +95,11 @@ uttryckligen; inga defaultvärden får skapa påhittad information.
 
 ### Vad JSON får innehålla
 
+Ägarens granskningsuppföljning 2026-12-11:
+[granska JSON-fältens gränser](../backlog/memory-json-field-boundaries.md) inför
+detaljerad implementation och efter införande, så att de inte blir allt-i-allo.
+Fältnamnen här anger JSON-innehåll; binärt JSONB-format är inte beslutat.
+
 `meaning_json` är den enda kanoniska meningen för versionen, med typat kontrakt:
 - egenskapsvärde eller uppsättning värden när adressen är löst;
 - relationsvärde med objektreferenser via `knowledge_object` och etablerade roller;
