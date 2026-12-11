@@ -29,3 +29,14 @@ Build passes; content-dependent regression tests and relevant existing tests pas
 - [x] Verify and review diff (focused suites, baseline failure comparison).
 - [x] Record local handoff and owning documentation.
 - [ ] Owner benchmark / integration decision; no live acceptance or publication claimed.
+
+## Owner-authorized follow-up: MCP native vision (2026-12-11)
+
+Restore tool-returned images as invocation-local native image input, with original
+call binding and explicit bounded conversion outcomes. Reuse existing image
+conversion and provider serializers; no extra inference, dependency or semantic
+memory. Keep binary data out of ordinary activity/checkpoint storage. If a process
+replacement loses transient images, refuse automatic recovery rather than silently
+continue without evidence. Preserve tool permissions, call IDs and byte ceiling.
+Verify actual wire images and pixel content, multi-image ordering, explicit
+omissions and absence of binary in durable text. Live owner retest remains pending.
