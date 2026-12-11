@@ -152,3 +152,18 @@ test("raw default retains heavily escaped HTTP payload larger than the former ev
   assert.equal(JSON.parse(event.payload.body).end, "final-marker");
   assert.equal(JSON.parse(event.payload.body).secret, "[redacted]");
 });
+
+test("fetch failure captures allowlisted nested network code and elapsed time without leaking cause text", async () => {
+  const isolated=isolatedMemoryEnv(),file=uniqueTraceFile(isolated.directory);
+  const tracer=createDebugTracer({mode:"safe",surface:"test",filePath:file});
+  const failure=new TypeError("fetch failed",{cause:Object.assign(new Error("secret-private-cause"),{code:"ECONNRESET"})});
+  const fetcher=tracedFetch(async()=>{throw failure;},tracer,"test");
+  await assert.rejects(fetcher("https://example.com/v1/responses",{method:"POST",body:"{}"}),e=>e===failure);
+  await tracer.flush();
+  const raw=readFileSync(file,"utf8");
+  const e=raw.trim().split("\n").map(line=>JSON.parse(line)).find(e=>e.phase==="provider_http_response");
+  assert.equal(e.errorCode,"ECONNRESET");
+  assert.equal(e.summary,"fetch failed");
+  assert.ok(e.sizes.elapsedMs>=0);
+  assert.equal(raw.includes("secret-private-cause"),false);
+});

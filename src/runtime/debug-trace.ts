@@ -438,6 +438,7 @@ export function tracedChatTransport(
         sizes: {
           messageCount: request.messages.length,
           requestBytes: Buffer.byteLength(serialized, "utf8"),
+          imageDataBytes: [...(request.imageAttachments ?? []), ...(request.toolImages ?? []).flatMap(e => e.images)].reduce((sum, image) => sum + Buffer.byteLength(image.dataRef, "utf8"), 0),
         },
         summary: `messages=${request.messages.length}`,
         payload: tracer.mode === "raw" ? serialized : undefined,
@@ -508,6 +509,7 @@ export function tracedFetch(
     );
     const rawBody = typeof init?.body === "string" ? init.body : "";
     const httpCallId = randomUUID();
+    const started = Date.now();
     const operation = providerOperationFromBody(rawBody);
     tracer.emit({
       traceId,
@@ -537,6 +539,7 @@ export function tracedFetch(
             sizes: {
               responseBytes: Buffer.byteLength(text, "utf8"),
               httpStatus: response.status,
+              elapsedMs: Date.now() - started,
             },
             summary: `HTTP ${response.status}`,
             payload:
@@ -555,11 +558,24 @@ export function tracedFetch(
         phase: "provider_http_response",
         operation,
         status: "error",
-        summary: error instanceof Error ? error.message : "fetch failed",
+        summary: "fetch failed",
+        sizes: { elapsedMs: Date.now() - started },
+        ...networkErrorCode(error),
       });
       throw error;
     }
   };
+}
+
+/** Do not serialize error causes: they may contain credentials, URLs or request bodies. */
+function networkErrorCode(error: unknown): { errorCode?: string } {
+  let value = error;
+  for (let depth = 0; depth < 5 && value && typeof value === "object"; depth++) {
+    const e = value as { code?: unknown; cause?: unknown };
+    if (typeof e.code === "string" && /^(?:UND_ERR_[A-Z_]+|E(?:CONNRESET|CONNREFUSED|TIMEDOUT|PIPE|HOSTUNREACH|NETUNREACH|AI_AGAIN|NOTFOUND)|ABORT_ERR|ERR_TLS_[A-Z_]+|CERT_HAS_EXPIRED|UNABLE_TO_VERIFY_LEAF_SIGNATURE)$/u.test(e.code)) return { errorCode: e.code };
+    value = e.cause;
+  }
+  return {};
 }
 
 function providerOperationFromBody(rawBody: string): string {

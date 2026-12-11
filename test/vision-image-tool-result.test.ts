@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { VisualEvidenceBank } from "../src/core/visual-evidence-bank.js";
 import { ChatSession } from "../src/core/chat-session.js";
 import { EmbeddedAcmeChatTransport } from "../src/providers/acme/embedded-acme-chat-transport.js";
 import { DEFAULT_RUNTIME_BUDGETS } from "../src/core/runtime-preferences.js";
@@ -189,4 +190,112 @@ test("MCP images reach actual native Responses request, remain available on late
     }), /transient visual tool evidence/);
     assert.equal(requests,4,"lost evidence must stop before provider dispatch");
   } finally { await modelTools.close(); rmSync(cwd,{recursive:true,force:true}); }
+});
+
+test("visual bank deduplicates payloads, preserves provenance, and rejects unsafe release atomically", async () => {
+  const b = new VisualEvidenceBank();
+  const c = createCanvas(8,8); c.getContext("2d").fillRect(0,0,8,8);
+  const image = {partIndex:0,mediaType:"image/png",dataRef:"data:image/png;base64,"+c.toBuffer("image/png").toString("base64")};
+  b.capture({id:"a",name:"read",arguments:"{}"},"run:1",[image]);
+  b.capture({id:"b",name:"read",arguments:"{}"},"run:2",[image]);
+  assert.equal(b.size,1);
+  assert.equal(b.manifest()[0]!.sources.length,2);
+  assert.equal(b.project().length,1);
+  assert.throws(()=>b.validateRelease(["visual-1"],[{sourceRefs:["run:1"]}]),/not yet delivered/);
+  b.markViewed();
+  assert.throws(()=>b.validateRelease(["visual-1"],[]),/linked/);
+  assert.throws(()=>b.validateRelease(["visual-1","unknown"],[{sourceRefs:["run:2"]}]),/Unknown/);
+  assert.equal(b.project().length,1);
+  b.release(b.validateRelease(["visual-1"],[{sourceRefs:["run:2"]}]));
+  assert.equal(b.project().length,0);
+  assert.equal(b.size,1);
+  b.activate("visual-1");
+  assert.equal(b.project()[0]!.images[0]!.dataRef,image.dataRef);
+});
+
+test("15-image selective projection benchmark: actual wire bytes, retained findings and exact reactivation", async () => {
+  const cwd=mkdtempSync(join(tmpdir(),"a008-visual-benchmark-"));
+  try {
+    const images=Array.from({length:15},(_,index)=>{
+      const c=createCanvas(180,180),ctx=c.getContext("2d"),p=ctx.createImageData(180,180);
+      let seed=index+1;
+      for(let i=0;i<p.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;p.data[i]=seed&255;p.data[i+1]=(seed>>>8)&255;p.data[i+2]=(seed>>>16)&255;p.data[i+3]=255;}
+      ctx.putImageData(p,0,0);
+      return {partIndex:index,mediaType:"image/png",dataRef:"data:image/png;base64,"+c.toBuffer("image/png").toString("base64")};
+    });
+    const results=[];
+    for(const release of [false,true]){
+      let requests=0,effects=0,totalBytes=0,imageBytes=0,peakBytes=0;
+      const counts:number[]=[];
+      const transport=new EmbeddedAcmeChatTransport({env:{OPENAI_API_KEY:"fixture"},catalogPath:join(cwd,"catalog.json"),
+        fetch:async(_url,init)=>{
+          requests++;
+          const raw=String(init?.body),body=JSON.parse(raw);
+          const bytes=Buffer.byteLength(raw);totalBytes+=bytes;peakBytes=Math.max(peakBytes,bytes);
+          const parts=body.input.flatMap((m:any)=>Array.isArray(m.content)?m.content:[]);
+          const native=parts.filter((p:any)=>p.type==="input_image");
+          counts.push(native.length);imageBytes+=native.reduce((n:number,p:any)=>n+Buffer.byteLength(p.image_url),0);
+          const bankText=parts.find((p:any)=>p.type==="input_text"&&p.text.startsWith("VISUAL EVIDENCE BANK"))?.text;
+          const stateText=parts.find((p:any)=>p.type==="input_text"&&p.text.startsWith("CURRENT OPERATIONAL STATE"))?.text;
+          let name="read_file",args:unknown={path:"fixture"};
+          if(requests===1){name="a008_select_tools";args={names:["read_file"]};}
+          else if(requests===2){assert.equal(native.length,0);}
+          else if(requests===3){
+            assert.equal(native.length,15);
+            assert.deepEqual(native.map((p:any)=>p.image_url),images.map(i=>i.dataRef));
+            const bank=JSON.parse(bankText.split("\n")[1]);
+            const state=JSON.parse(stateText.split("\n")[1]);
+            name="a008_update_execution";args={expectedRevision:state.revision,nextAction:"Document inspected images",removeKeys:[],notes:[{key:"visual-findings",kind:"finding",text:"Inspected fifteen distinct synthetic image payloads",sourceRefs:[bank[0].sources[0].sourceRef]}],releaseImages:release?bank.map((e:any)=>e.id):[]};
+          }else if(requests===24){name="a008_read_evidence";args={sourceRef:"visual-1",offset:0};}
+          if(requests>=4&&requests<=24){
+            assert.equal(native.length,release?0:15);
+            assert.match(stateText,/Inspected fifteen distinct synthetic image payloads/);
+          }
+          if(requests===25){
+            assert.equal(native.length,release?1:15);
+            assert.equal(native[0].image_url,images[0]!.dataRef);
+            assert.deepEqual(await pixel(native[0].image_url),await pixel(images[0]!.dataRef));
+          }
+          const output=requests===25?[{type:"message",content:[{type:"output_text",text:"done"}]}]:[{type:"function_call",id:"fc-"+requests,call_id:"call-"+requests,name,arguments:JSON.stringify(args)}];
+          return new Response(JSON.stringify({id:"response-"+requests,model:"gpt-6-luna",status:"completed",output,usage:{input_tokens:1,output_tokens:1,total_tokens:2}}),{status:200,headers:{"content-type":"application/json"}});
+        }
+      });
+      const session=new ChatSession({model:"openai_gpt-6-luna",transport});
+      const result=await session.send("Inspect then document",{
+        generation:{stream:false},
+        tools:{definitions:[{name:"read_file",description:"Fixture",parameters:{type:"object",properties:{path:{type:"string"}},required:["path"],additionalProperties:false}}],maximumCalls:30,
+          workingContext:{maximumRequestBytes:5000000,maximumStateBytes:32000,reducerInputBytes:250000,reducerOutputTokens:4096,stateDrivenEnabled:true},
+          execute:async(_call,_signal,onImages)=>{effects++;if(effects===1)onImages?.(images);return JSON.stringify({status:"completed",text:"fixture result"});}
+        }
+      });
+      assert.equal(result.message.content,"done");
+      assert.equal(requests,25);
+      assert.equal(effects,21);
+      results.push({release,requests,effects,totalBytes,imageBytes,peakBytes,counts});
+    }
+    assert.ok(results[1]!.totalBytes<results[0]!.totalBytes*0.25);
+    console.log(JSON.stringify({benchmark:"15-image deterministic fixture; same 25 provider calls, not live model behavior",results}));
+  }finally{rmSync(cwd,{recursive:true,force:true});}
+});
+
+test("exact image wire ceiling refuses dispatch when serializer exceeds canonical budget", async () => {
+  let requests=0, measured=0, effects=0;
+  const c=createCanvas(8,8);c.getContext("2d").fillRect(0,0,8,8);
+  const image={partIndex:0,mediaType:"image/png",dataRef:"data:image/png;base64,"+c.toBuffer("image/png").toString("base64")};
+  const session=new ChatSession({model:"fixture",transport:{
+    measureRequest(request){assert.equal(request.toolImages?.length,1);measured++;return {routeId:"fixture-wire",serializedBytes:50001};},
+    async complete(){
+      requests++;
+      return {message:{role:"assistant",content:""},toolCalls:[{id:"call-"+requests,name:requests===1?"a008_select_tools":"read_file",arguments:requests===1?'{"names":["read_file"]}':'{"path":"fixture"}'}]};
+    }
+  }});
+  await assert.rejects(session.send("Inspect image",{
+    tools:{definitions:[{name:"read_file",description:"Fixture",parameters:{type:"object",properties:{path:{type:"string"}},required:["path"],additionalProperties:false}}],maximumCalls:4,
+      workingContext:{maximumRequestBytes:50000,maximumStateBytes:32000,reducerInputBytes:250000,reducerOutputTokens:4096,stateDrivenEnabled:true},
+      execute:async(_call,_signal,onImages)=>{effects++;onImages?.([image]);return '{"status":"completed"}';}
+    }
+  }),/hard input ceiling/);
+  assert.equal(measured,1);
+  assert.equal(requests,2);
+  assert.equal(effects,1);
 });

@@ -46,3 +46,5 @@ Follow-up implementation/build and targeted verification complete (72/72 + 99/99
 ## Owner-authorized follow-up: selective visual projection
 
 Baseline 6820d46. Live trace: 32 HTTP requests, 31 HTTP 200, last fetch failed with unknown delivery. 91.73 MB request bodies, 81.55 MB image data; 15 images repeated 21 times. Network cause not established; owner reports remaining weekly quota. Freeze scope: per-turn deduplicated visual bank with stable IDs, explicit evidence-linked release and exact reactivation via existing operational tools; no automatic eviction, no extra inference or retries. Preserve recovery guard, authority and existing byte ceilings. Verify multi-image resource use, invalid transitions, exact request measurement and sanitized network codes. No memory changes, production data changes or remote publication.
+
+Selective visual projection implemented; build and targeted verification passed (55/55, 125/125, final 16/16). Live release behavior and network diagnosis pending. See handoff.

@@ -113,6 +113,7 @@ export interface ChatImageAttachment {
 /** Transient visual evidence, identified by original MCP content position. */
 export interface ChatToolImagePart extends ChatImageAttachment {
   readonly partIndex: number;
+  readonly visualId?: string;
 }
 export interface ChatToolImageEvidence {
   readonly callId: string;

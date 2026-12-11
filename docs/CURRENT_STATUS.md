@@ -11,7 +11,12 @@ modules. Owner reported successful VTB documentation run and direct-image
 visibility after awaited decoding; final browser implementation remains blocked
 by visual tool access. Native MCP image projection is now verified through a
 local stdio fixture and actual embedded Responses serializer (simulated endpoint);
-live MCP acceptance pending. See [handoff](handoffs/A008-0234.md).
+owner verified live PDF/JPEG viewing. A subsequent 32-request live run failed
+with fetch failed after 31 HTTP 200 responses; underlying network cause unknown.
+Selective visual projection and safer diagnostics implemented and locally verified;
+15-image fixture reduces actual request bytes from 52.11 MB to 2.79 MB when
+explicitly released, same 25 provider calls, with exact image reactivation.
+Live selective-projection acceptance pending. See [handoff](handoffs/A008-0234.md).
 
 ## A008-0233 — implementation in progress, session-limit checkpoint
 
