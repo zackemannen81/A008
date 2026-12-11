@@ -1,131 +1,115 @@
-# Current Task
+# A008-0233 — Approved memory schema and whole-run usage
 
-Task ID:
+Task ID: A008-0233
 Parent Task: None
-Status: Draft
-Owner:
-Created:
-Last updated:
-Charter frozen at:
+Status: Ready
+Owner: Codex (operator/implementation)
+Created: 2026-12-11
+Charter frozen at: 2026-12-11, before substantive implementation
 
-## Read First
+## Goal
 
-- `AGENTS.md`
-- `docs/TASK_WORKFLOW.md`
-- `docs/PROJECT_BRIEF.md`
-- `docs/CONTRIBUTING.md`
-- `docs/CURRENT_STATUS.md`
-- `docs/SYSTEMDOC.md`
-- `docs/JOURNAL.md`
-- `docs/FILESTRUCTURE.md`
-- Relevant accepted top-level records under `docs/adr/`; never use `docs/adr/_legacy/` as current authority
+Implement the owner-approved A008-0232 memory schema and semantic target with
+bounded JSON contracts, compatible local persistence and whole-run usage signals.
 
-## Task Summary
+## Primary Deliverable
 
-Describe why this bounded task is active now and its intended outcome.
+An integrated, verified memory implementation supporting canonical knowledge
+versions, explicit objects/sources/changes/conflicts, temporal qualification,
+relevant dormant recall and deduplicated usage in ordinary model execution.
 
-## Task Charter
+## In Scope
 
-### Goal
+- Detailed field/variant mapping and executable schema based on the approved
+  proposal; justified physical refinements preserve its single-owner structure.
+- Canonical persistence, atomic transitions/corrections/conflicts, lifecycle,
+  external identity mapping, source-owner references and project isolation.
+- Migration/export and verified rollback boundaries on synthetic fixtures;
+  preserve existing supported variants, public identities and recovery behavior.
+- Self-contained projection, relevant history/corrections/conflict qualification,
+  direct and associative dormant retrieval without read reinforcement.
+- Projection-bound usage reports throughout ordinary execution, no private
+  reasoning dependency or separate usage-identification model call; durable
+  recovery and exactly-once reinforcement at accepted-turn commit.
+- JSON-field backlog follow-up: typed contracts, validation, ownership audit,
+  representative payload growth/query checks and documented remaining follow-up.
+- Necessary A008 runtime/provider-adapter integration; ACME execution ownership
+  remains unchanged. Document any necessary ACME prerequisite through governance.
+- Verification, current documentation, archive, handoff and signed integration journal.
 
-Define one primary outcome.
+## Out of Scope
 
-### Primary Deliverable
+Global access/cross-project sharing, general runtime database redesign, new paid
+services, automatic deletion of dormant memories, production database cutover,
+package publication or deployment. No unrelated baseline-suite repairs.
 
-Name the concrete artifact or behavior.
+## Definition of Done
 
-### In Scope
+1. Approved logical ownership is integrated into the normal local memory path;
+   no duplicate authoritative old/new writers or arbitrary snapshot JSON escape hatch.
+2. All 15 proposal acceptance scenarios have traceable passing checks or a named
+   blocker; missing required checks do not count as complete.
+3. Migration retains supported information/identities and source ownership;
+   failed import/transactions leave no partial state. Recovery/rollback limits explicit.
+4. Runtime usage identifies positions against the actual projection, accumulates
+   intermediate use and refutation, deduplicates with extraction and survives retry
+   without extra identification calls or database IDs in model content.
+5. Each JSON field has bounded typed meaning, validated writes, documented
+   necessity and no silent expansion/duplicated canonical fields. Backlog updated.
+6. Builds and focused tests pass; broad failures compared with baseline and no
+   newly unresolved regression. Live wire check accounted separately from fixtures.
+7. Owning docs updated, immutable archive and handoff supplied, CURRENT_TASK
+   restored byte-for-byte before integration; signed journal on merge.
 
-- List work required for the deliverable.
+## Necessity Gate
 
-### Out of Scope
+Contract revision: 6c1a474, PROJECT_BRIEF PC-LF-03/04/07/10; ADR 0067 and owner
+approval of schema proposal plus autonomous implementation on 2026-12-11.
 
-- List adjacent work that must not be absorbed.
+| Change | Accepted constraint and need | Smallest sufficient approach | Verification |
+| --- | --- | --- | --- |
+| Canonical schema/migration | PC-LF-03/07, M01–09/12–14: duplicate payloads and in-place correction do not implement approved history/source ownership | Typed relational storage, explicit changes/conflicts and bounded import mapping | Variant roundtrip, FK/isolation, rollback, old/new identity/source checks |
+| Projection/retrieval | PC-LF-03, M02/04/07/09/10: labels alone and dormant filtering lose required meaning | Compose from established links, retain conflict/correction qualifiers and relevant dormant candidates | Fifteen proposal scenarios, negative isolation and budget cases |
+| Usage/recovery | PC-LF-03/04/07, M11: intermediate use is otherwise lost | Structured reports in existing execution, bound map and idempotent commit | Tool/final wire, stale positions, interrupted/replayed turns, later refutation |
+| JSON follow-up | PC-LF-03/07, M14 and owner request: unbounded bags recreate discarded duplication | Per-field contracts and purpose audit, validation and representative cost checks | Unknown field rejection, valid variants, growth and indexed query evidence |
+| Closure/docs | PC-LF-10: target must remain distinguishable from measured implementation | Same-change system/status/map and evidence/handoff | Scope/necessity review and local link checks |
 
-### Definition of Done
+## Minimum Gates
 
-- State objective completion conditions.
+- [ ] Detailed field/variant/source/JSON ownership audit and migration contract.
+- [ ] Proposal acceptance cases 1–15 with executable evidence.
+- [ ] Root/protocol/client builds, focused memory/runtime tests and broad regression comparison.
+- [ ] Live ordinary-model usage wire verification with bounded accounting.
+- [ ] JSON growth/query review, documentation, archive/handoff and template restoration.
 
-### Necessity Gate
+## Verification Budget
 
-Contract: `docs/PROJECT_BRIEF.md`, Core Product Contract
-Contract revision: <Git commit containing the reviewed contract>
+Inherit TASK_WORKFLOW at 6c1a474: max 10 SEK, 10 physical attempts,
+16384 input / 4096 generated tokens per call, 120 seconds per attempt.
+Purpose: ordinary model output/tool-cycle usage signal, with no usage-only call.
+Approved routes: existing configured gpt-5.6-luna or NVIDIA Nemotron as instructed
+by CONTRIBUTING; environment/reviewed configuration references only. Resolve
+actual route, price and reservation before dispatch; no secrets in records.
+Serialize live attempts. Initial usage: 0 calls, 0 SEK, 0 reservations.
+Synthetic databases only; no production cutover/deletion. Local integration and
+completion authorized by owner's autonomous task request; no package publication.
 
-One row per coherent change or group serving one outcome. Apply the Necessity
-Gate in `docs/TASK_WORKFLOW.md`; results belong in Verification. References,
-intended outcomes and planned checks freeze with the charter. Record refinements
-of the initial approach in mutable notes within those bounds.
+## Checklist / Mutable implementation notes
 
-| Change | Clause and accepted constraint | Outcome; consequence if omitted | Smallest sufficient change | Planned check |
-| --- | --- | --- | --- | --- |
-| <coherent change> | <exact reference> | <enable / fix / protect / verify; concrete consequence> | <bounded approach> | <test or named review> |
-
-### Minimum Verification Gates
-
-- [ ] Define checks that may be strengthened but not removed after Ready.
-
-### Verification Budget
-
-Resolve before live dispatch using [Live verification budget](TASK_WORKFLOW.md#live-verification-budget).
-Inheritance authorizes in-scope calls without per-call approval; record the
-policy revision and effective numeric ceilings. Use not-needed/zero for tasks
-that do not require live verification. Credentials are references only.
-Budget is a ceiling, not a target: stop once the verification need is satisfied.
-
-- Live verification purpose / required provider behavior:
-- Budget owner / parent allocation:
-- Policy revision / inherited or explicit approved limits:
-- max_live_verification_cost (amount + currency):
-- max_live_verification_calls (all physical attempts):
-- max_input_tokens_per_call / max_output_tokens_per_call:
-- live_call_timeout_seconds:
-- Approved provider/model routes / credential-source references:
-- Price reference and checked-at / billing units / currency conversion / allowance:
-- Observed spend / outstanding reservations / unknown cost / attempts / remaining allowance:
-- Worker allocations or serialized dispatch; resume retains prior usage:
+- [x] Read governance and current design; allocate on main (6c1a474).
+- [x] Owner's schema approval supplies implementation authority, not a claim of existing behavior.
+- [ ] Inventory variants, schema constraints, source ownership and usage wire.
+- [ ] Implement and verify canonical persistence/migration.
+- [ ] Integrate semantic projection and whole-run usage/recovery.
+- [ ] Complete JSON follow-up and acceptance/regression evidence.
+- [ ] Update owning docs, archive, handoff and integration journal.
 
 ## References
 
-- Add owned documents, source revisions, contracts, and decisions.
-
-## Checklist
-
-- [ ] Break work into ordered steps and keep them truthful.
-- [ ] Include verification and documentation updates.
-
-## Decisions and Notes
-
-- Record assumptions and route discoveries through `docs/TASK_WORKFLOW.md`.
+- [Approved schema](concepts_sandbox/A008-0232_memory-schema-proposal.md)
+- [Target](MEMORY_TARGET.md)
+- [JSON follow-up](backlog/memory-json-field-boundaries.md)
 
 ## Charter Amendment Log
 
-- none
-
-## Verification
-
-- [ ] Review actual changes against the necessity arguments and frozen scope.
-- [ ] Record exact checks and outputs.
-- [ ] Record skipped checks and reasons.
-
-## Documentation Updates
-
-- [ ] `docs/CURRENT_STATUS.md`
-- [ ] `docs/SYSTEMDOC.md`
-- [ ] `docs/JOURNAL.md`
-- [ ] `docs/FILESTRUCTURE.md` when structure changes
-- [ ] ADRs and collection indexes when needed
-
-## Handoff and Follow-ups
-
-- Current state:
-- Next recommended step:
-- Blockers:
-- Child tasks:
-- Resume condition:
-- Open questions:
-
-## Finalize When Complete
-
-- Archive this task under `docs/finished/`.
-- Restore this template or activate the next approved task. template: template_CURRENT_TASK.md
-- Append a signed `docs/JOURNAL.md` entry.
+None.

@@ -1,6 +1,6 @@
 # Memory-schema — förslag för ägargranskning
 
-Status: Proposed — inte godkänt för implementation
+Status: Approved design — ägargodkänt 2026-12-11; implementation A008-0233
 Datum: 2026-12-11 | Uppgift: A008-0232 | Källbaslinje: 0e2f7ba
 Krav: [godkänd målbild M01–M14](../MEMORY_TARGET.md).
 Detta är en granskningsbar logisk/fysisk skiss, inte körbar DDL eller en migration.
@@ -318,6 +318,6 @@ Detta är läsgranskning, inte nya körda acceptanstester.
 - Härledd Active/Contested/current-vy där respektive källa till sanningen är entydig.
 - Föreslagen usage-ackumulering per turn, primär bärare per position och inga extra calls.
 
-Godkännande av översikten ska följas av detaljgranskning av fält/varianter, SQL-
-constraints, wire-kontrakt och migration. Ingen implementation startar automatiskt
-som följd av att detta förslag har sparats.
+Ägaren godkände schemaförslaget och beställde autonom implementation 2026-12-11.
+Detaljgranskning av fält/varianter, SQL-constraints, wire-kontrakt och migration
+ingår i A008-0233. Godkännandet är inte bevis på implementerat beteende.
