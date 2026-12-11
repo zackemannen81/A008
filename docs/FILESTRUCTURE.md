@@ -59,7 +59,10 @@ harness, with safe accounting under `docs/evidence/A008-0229/`.
 `core/current-scope.ts` provides bounded classifier excerpts and complete recent
 worker dialogue. A008-0234 adds version-bound complete-round retention in
 ChatSession/continuation and a policy guard in PlatformStore; raw trace repair
-is in `runtime/debug-trace.ts`. See [handoff](handoffs/A008-0234.md). The embedded ACME
+is in `runtime/debug-trace.ts`. `runtime/vision-image.ts` awaits decoding;
+`tools/model-tools.ts` separates tool text from bounded image parts, and
+`core/chat-image-projection.ts` binds invocation-only tool images to provider
+input. See [handoff](handoffs/A008-0234.md). The embedded ACME
 `providers/acme/responses-continuation.ts` carries native opaque continuation items
 between completed tool rounds using per-execution async context. These modules do
 not own semantic memory or tool execution permissions.

@@ -131,7 +131,7 @@ During reduction a structurally valid model proposal is checked against real req
 
 Native stored PNG/JPEG/WebP images larger than 1,000,000 bytes are resized and encoded as WebP with a finite 1 MB provider-only ceiling, before the image data URL is assembled. The original source artifact and its locator are unchanged. Small images and GIFs retain their original bytes; failed optimization is reported as a configuration error without silently sending an oversized replacement. The portable runtime now directly depends on @napi-rs/canvas 1.0.8.
 
-MCP tool results retain textual blocks, metadata, outcomes and artifact paths but omit Base64 from image/audio content blocks when preparing model-visible text and activity records. The model gets a small structured omission marker instead of a truncated JSON-encoded image. No image recognition claim is made for the omitted blob; actual image viewing must use an explicit supported viewer/attachment path. Streaming and continuation/recovery policy are unchanged.
+MCP tool results retain textual blocks, metadata, outcomes and artifact paths; binary Base64 never enters the text or activity record. A008-0234 follow-up awaits native image decoding (including direct attachments) and sends successful MCP image blocks as separate native visual input, explicitly attributed to the originating tool call and content index. ACME tool results remain JSON; the visual evidence is projected after completed results in runtime-generated untrusted user-role image messages. The original user attachment stays on its existing message. Audio and unsupported/unpreparable images remain explicitly omitted. Per MCP result the binary image allowance is min(512,000 bytes, floor(chatInputBytes/3)), divided among returned images; existing whole-request ceilings remain authoritative. Images remain available throughout the live turn, including subsequent rounds, but are not duplicated into semantic memory, activity or durable checkpoint text. Recovery of a process that lost this transient evidence fails closed; no tool is replayed. Explicit raw provider traces may contain encoded images. Live multi-image acceptance remains pending.
 
 ## Reducer-pause lease lifecycle — A008-0220
 
@@ -731,8 +731,9 @@ timeout renewal immediately after a reducer pause is durably saved, before child
 shutdown can accidentally fence that checkpoint.
 
 A008-0221 bounds oversized model-only image inputs and replaces MCP image/audio
-Base64 blocks in model-visible results with metadata; original attachment files
-and effect-recovery rules are unchanged. A008-0222 validates reducer source
+Base64 blocks in model-visible text with metadata. A008-0234 additionally projects
+prepared MCP images separately; recovery refuses lost transient visual evidence.
+Original attachment files and effect fences are unchanged. A008-0222 validates reducer source
 bindings and may construct a bounded observed-evidence ledger only when a durable
 continuation journal owns the effects and the evidence fits. Otherwise the run
 pauses safely; it does not replay tools.

@@ -1,3 +1,4 @@
+import { projectChatImages } from "../../core/chat-image-projection.js";
 import { ChatError, isChatError } from "../../core/errors.js";
 import { measureSerializedChatRequest } from "../../core/chat-request-budget.js";
 import type {
@@ -55,20 +56,9 @@ interface NvidiaResponse {
 
 function buildPayload(request: ChatRequest): Record<string, unknown> {
   const options = request.options ?? {};
-  let attachmentUserIndex = -1;
-  if (request.imageAttachments?.length) {
-    request.messages.forEach((message, index) => {
-      if (message.role === "user") attachmentUserIndex = index;
-    });
-    if (attachmentUserIndex < 0)
-      throw new ChatError(
-        "configuration",
-        "Native vision requires a user message.",
-      );
-  }
   const payload: Record<string, unknown> = {
     model: request.model,
-    messages: request.messages.map((message, index) =>
+    messages: projectChatImages(request).map(({ message, images }) =>
       message.role === "tool"
         ? {
             role: "tool",
@@ -88,12 +78,12 @@ function buildPayload(request: ChatRequest): Record<string, unknown> {
                 function: { name: call.name, arguments: call.arguments },
               })),
             }
-          : index === attachmentUserIndex && message.role === "user"
+          : images?.length && message.role === "user"
             ? {
                 role: "user",
                 content: [
                   { type: "text", text: message.content },
-                  ...request.imageAttachments!.map((image) => ({
+                  ...images.map((image) => ({
                     type: "image_url",
                     image_url: { url: image.dataRef },
                   })),

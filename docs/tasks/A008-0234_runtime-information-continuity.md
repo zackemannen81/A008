@@ -40,3 +40,5 @@ replacement loses transient images, refuse automatic recovery rather than silent
 continue without evidence. Preserve tool permissions, call IDs and byte ceiling.
 Verify actual wire images and pixel content, multi-image ordering, explicit
 omissions and absence of binary in durable text. Live owner retest remains pending.
+
+Follow-up implementation/build and targeted verification complete (72/72 + 99/99); live MCP acceptance pending. See handoff.

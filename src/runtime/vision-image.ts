@@ -13,9 +13,10 @@ const INITIAL_MAX_EDGE = 1920;
 export async function prepareVisionImage(
   source: Uint8Array,
   mediaType: string,
+  maximumBytes = MAX_INLINE_IMAGE_BYTES,
 ): Promise<{ mediaType: string; bytes: Buffer }> {
   const original = Buffer.from(source);
-  if (original.length <= MAX_INLINE_IMAGE_BYTES || mediaType === IMAGE_GIF) {
+  if (original.length <= maximumBytes || mediaType === IMAGE_GIF) {
     return { mediaType, bytes: original };
   }
 
@@ -35,7 +36,7 @@ export async function prepareVisionImage(
       const context = canvas.getContext("2d");
       context.drawImage(image, 0, 0, width, height);
       const encoded = canvas.toBuffer("image/webp", quality);
-      if (encoded.length <= MAX_INLINE_IMAGE_BYTES) {
+      if (encoded.length <= maximumBytes) {
         return { mediaType: IMAGE_WEBP, bytes: encoded };
       }
       maxEdge = Math.round(maxEdge * 0.75);
@@ -49,6 +50,6 @@ export async function prepareVisionImage(
   }
   throw new ChatError(
     "configuration",
-    "Image remains larger than the model's 1 MB inline-image allowance after optimization; original source is unchanged.",
+    `Image remains larger than the ${maximumBytes}-byte inline-image allowance after optimization; original source is unchanged.`,
   );
 }

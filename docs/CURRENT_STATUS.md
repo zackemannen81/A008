@@ -7,7 +7,11 @@ existing request ceiling. Version-bound recovery preserves complete rounds; old
 checkpoints retain their previous policy. Raw trace limits are improved. No
 semantic-memory migration or production cutover. Build and targeted local tests
 pass, with one pre-existing ACME parity failure reproduced with baseline source
-modules. No live model or VTB acceptance run yet. See [handoff](handoffs/A008-0234.md).
+modules. Owner reported successful VTB documentation run and direct-image
+visibility after awaited decoding; final browser implementation remains blocked
+by visual tool access. Native MCP image projection is now verified through a
+local stdio fixture and actual embedded Responses serializer (simulated endpoint);
+live MCP acceptance pending. See [handoff](handoffs/A008-0234.md).
 
 ## A008-0233 — implementation in progress, session-limit checkpoint
 

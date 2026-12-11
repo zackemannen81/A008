@@ -40,6 +40,8 @@ import type {
   ChatMessage,
   ChatTransport,
   ChatToolCall,
+  ChatToolImageEvidence,
+  ChatToolImagePart,
   ChatTools,
   ChatWireMessage,
 } from "./types.js";
@@ -371,6 +373,10 @@ export class ChatSession {
     const baseWire: ChatWireMessage[] = [...invocation.messages];
     wire = [...baseWire];
     const rawInteractions: RunToolInteraction[] = [];
+    const toolImages: ChatToolImageEvidence[] = [];
+    const captureImages = (call: ChatToolCall) => (images: readonly ChatToolImagePart[]) => {
+      if (images.length) toolImages.push({ callId: call.id, toolName: call.name, images });
+    };
     let compactedInteractions = 0;
     let continuationState: RunContinuationState | null = null;
     let operational = stateDriven ? initialResume?.operational?.snapshot ?? initialOperationalState(runId, working!.maximumStateBytes) : undefined;
@@ -407,6 +413,7 @@ export class ChatSession {
       const recovery: RunContinuationRecovery = {
         ...(memoryUsage ? { memoryUsage: memoryUsage.snapshot() } : {}),
         version: 1, state, recentInteractions, completedInteractions: rawInteractions.length, usedToolCallIds: [...usedIds],
+        ...(toolImages.length ? { hasTransientToolImages: true as const } : {}),
         ...(workflow ? { workflow } : {}),
         ...(operational ? { operational: { snapshot: operational, selectedTools: toolContext?.selectedNames ?? [], ...(retainCompleteRounds ? { retainCompleteRounds: true as const } : {}) } } : {}),
         routeId: selectedPressureRouteId ?? `working-context:${this.#model}`,
@@ -430,6 +437,7 @@ export class ChatSession {
     try {
       if (resume) {
         validateContinuationRecovery(resume, tools!.continuation!.maximumStateBytes);
+        if (resume.hasTransientToolImages) throw new ChatError("configuration", "Recovery requires transient visual tool evidence that is no longer available; review effects before starting a new turn.");
         if ((!tools?.continuation?.pressure && !durable) || calls > tools!.maximumCalls ||
             (!resume.reduction && !resume.operational && resume.recentInteractions.length > (suppliedTools?.continuation?.recentRawInteractions ?? tools!.continuation!.recentRawInteractions))) {
           throw new ChatError("configuration", "Recovery exceeds current continuation policy.");
@@ -504,6 +512,7 @@ export class ChatSession {
             ...(options.imageAttachments?.length
               ? { imageAttachments: options.imageAttachments }
               : {}),
+            ...(toolImages.length ? { toolImages: [...toolImages] } : {}),
             ...(tools ? { tools: definitions()! } : {}),
             options: generation,
             ...(options.signal === undefined ? {} : { signal: options.signal }),
@@ -594,6 +603,7 @@ export class ChatSession {
               maximumStateBytes: continuation!.maximumStateBytes,
               recovery: {
                 version: 1,
+                ...(toolImages.length ? { hasTransientToolImages: true as const } : {}),
                 state: candidateState,
                 recentInteractions: structuredClone(rawInteractions.slice(eligibleEnd).map(interaction => ({
                   ...interaction,
@@ -798,7 +808,7 @@ export class ChatSession {
                   usedIds.add(nested.id); calls++;
                   await tools.continuation?.recovery?.beforeEffect();
                   operationDispatched = true;
-                  const output = await tools.execute(nested, options.signal);
+                  const output = await tools.execute(nested, options.signal, captureImages(nested));
                   executedTools.push({ call: nested, result: output });
                   return { callId: nested.id, result: output };
                 });
@@ -820,7 +830,7 @@ export class ChatSession {
           } else if (toolContext && call.name === SELECT_TOOLS) {
             result = toolContext.select(effectiveCall);
           } else {
-            result = await tools.execute(effectiveCall, options.signal);
+            result = await tools.execute(effectiveCall, options.signal, captureImages(effectiveCall));
           }
           // The internal workflow update is a real completed tool round in the
           // durable journal. Publish its terminal receipt through the same
