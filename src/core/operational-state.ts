@@ -422,7 +422,7 @@ export const operationalTools: readonly ChatToolDefinition[] = [
     name: UPDATE_STATE,
     strict: true,
     description:
-      "Update evidence-linked candidate findings, hypotheses, blockers and next action at the current revision. Never claims arbitrary task completion. Remove notes only explicitly; preserve unresolved blockers.",
+      "Update evidence-linked candidate findings, hypotheses, blockers and next action at the current revision. Release visual IDs only after saving concrete findings linked to their sourceRefs; released pixels remain available via a008_read_evidence. Release images no longer needed for the next action. Never claims arbitrary task completion. Remove notes only explicitly; preserve unresolved blockers.",
     parameters: {
       type: "object",
       additionalProperties: false,
@@ -430,6 +430,7 @@ export const operationalTools: readonly ChatToolDefinition[] = [
         expectedRevision: { type: "integer" },
         nextAction: { type: "string" },
         removeKeys: stringArray,
+        releaseImages: { ...stringArray, description: "Exact visual IDs no longer required after saving source-linked findings; empty when none." },
         notes: {
           type: "array",
           items: {
@@ -448,14 +449,14 @@ export const operationalTools: readonly ChatToolDefinition[] = [
           },
         },
       },
-      required: ["expectedRevision", "nextAction", "removeKeys", "notes"],
+      required: ["expectedRevision", "nextAction", "removeKeys", "notes", "releaseImages"],
     },
   },
   {
     name: READ_EVIDENCE,
     strict: true,
     description:
-      "Read retained execution evidence by exact sourceRef without repeating a tool or effect. Results are historical observations, not current facts. Page with offset.",
+      "Read retained execution evidence by exact sourceRef without repeating a tool or effect. For a visual ID from the visual bank, use sourceRef=visual ID and offset=0 to reproject its original retained pixels. Results are historical observations, not current facts. Page text with offset.",
     parameters: {
       type: "object",
       additionalProperties: false,

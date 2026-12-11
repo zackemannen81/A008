@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { prepareVisionImage } from "../runtime/vision-image.js";
+import { sniffSourceMediaType } from "../ingest/media-type.js";
+import { loadImage } from "@napi-rs/canvas";
 import type { McpServer } from "@agentclientprotocol/sdk";
 import { effectiveMcpStrict, mcpToolPolicy } from "../core/mcp-tool-policy.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -10,6 +13,7 @@ import type {
 } from "@modelcontextprotocol/sdk/validation/types.js";
 import type {
   ChatToolCall,
+  ChatToolImagePart,
   ChatToolDefinition,
   ChatTools,
 } from "../core/types.js";
@@ -62,9 +66,11 @@ interface RegisteredTool {
     args: Record<string, unknown>,
     signal: AbortSignal,
     budgets: RuntimeBudgets,
+    includeImages?: boolean,
   ): Promise<{
     failed: boolean;
     text: string;
+    images?: readonly ChatToolImagePart[];
     outcome?: ToolOutcome;
     /** Inspector-facing bounded observation; never returned to the model. */
     displayText?: string;
@@ -101,31 +107,56 @@ export function toolEnvironment(
 /**
  * MCP image/audio data is not textual model context. Keep the MCP tool's
  * human-readable metadata and artifact paths, but never echo binary Base64
- * into the next provider request or into the activity inspector.
+ * into text or the activity inspector. Prepared image parts travel separately.
  */
-export function modelFacingMcpResult(result: unknown): string {
+export function modelFacingMcpResult(result: unknown, images: readonly ChatToolImagePart[] = [], attempted = false): string {
   if (!result || typeof result !== "object" || Array.isArray(result))
     return JSON.stringify(result ?? null);
   const record = result as Record<string, unknown>;
   if (!Array.isArray(record.content)) return JSON.stringify(record);
-  const content = record.content.map((part: unknown) => {
+  const content = record.content.map((part: unknown, partIndex: number) => {
     if (!part || typeof part !== "object" || Array.isArray(part)) return part;
     const value = part as Record<string, unknown>;
     if (
       (value.type === "image" || value.type === "audio") &&
       typeof value.data === "string"
     ) {
+      const native = images.find(image => image.partIndex === partIndex);
       return {
         type: value.type,
         ...(typeof value.mimeType === "string" ? { mimeType: value.mimeType } : {}),
-        binaryOmitted: true,
+        ...(native ? { nativeImage: true, contentIndex: partIndex, nativeMediaType: native.mediaType } : { binaryOmitted: true }),
         approximateBytes: Math.floor(value.data.length * 0.75),
-        note: "Binary payload omitted from text context; use the artifact path or a supported image viewer when needed.",
+        note: native ? "Pixels supplied separately as native visual evidence for this contentIndex." : attempted && value.type === "image" ? "Image could not be prepared within the supported format/byte budget; pixels unavailable." : "Binary payload omitted from text context; use the artifact path or a supported image viewer when needed.",
       };
     }
     return part;
   });
   return JSON.stringify({ ...record, content });
+}
+
+/** Split approved MCP results into bounded text and actual native images. */
+export async function prepareMcpVisionResult(result: unknown, maximumBytes: number): Promise<{ text: string; images: readonly ChatToolImagePart[] }> {
+  const content = result && typeof result === "object" && Array.isArray((result as Record<string, unknown>).content)
+    ? (result as { content: unknown[] }).content : [];
+  const count = content.filter(part => part && typeof part === "object" && (part as Record<string, unknown>).type === "image").length;
+  const perImage = Math.floor(maximumBytes / Math.max(1, count));
+  const images: ChatToolImagePart[] = [];
+  for (const [partIndex, part] of content.entries()) {
+    if (!part || typeof part !== "object") continue;
+    const value = part as Record<string, unknown>;
+    if (value.type !== "image" || typeof value.data !== "string" || perImage < 1024) continue;
+    try {
+      const bytes = Buffer.from(value.data, "base64");
+      const mediaType = sniffSourceMediaType(bytes);
+      if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(mediaType)) continue;
+      if (bytes.length <= perImage) await loadImage(bytes);
+      const image = await prepareVisionImage(bytes, mediaType, perImage);
+      if (image.bytes.length > perImage) continue;
+      images.push({ partIndex, mediaType: image.mediaType, dataRef: `data:${image.mediaType};base64,${image.bytes.toString("base64")}` });
+    } catch { /* Explicit unavailable marker below; never invent pixels. */ }
+  }
+  return { images, text: modelFacingMcpResult(result, images, true) };
 }
 
 export function boundedToolText(
@@ -445,16 +476,16 @@ export class ModelToolSession {
                 parameters: presentMcpSchema(original),
                 strict: effectiveMcpStrict(policy, tool.name),
               },
-              async (args, callSignal, limits) => {
+              async (args, callSignal, limits, includeImages) => {
                 const result = await client.callTool(
                   { name: tool.name, arguments: args },
                   undefined,
                   { signal: callSignal, timeout: limits.toolTimeoutMs },
                 );
-                return {
-                  failed: result.isError === true,
-                  text: modelFacingMcpResult(result),
-                };
+                const projected = includeImages && !result.isError
+                  ? await prepareMcpVisionResult(result, Math.min(512_000, Math.floor(limits.chatInputBytes / 3)))
+                  : { text: modelFacingMcpResult(result), images: [] };
+                return { failed: result.isError === true, ...projected };
               },
               {
                 validateParameters: original,
@@ -480,8 +511,8 @@ export class ModelToolSession {
         await approval.update({ id: call.id, name: call.name, input: call.arguments, cwd: this.#cwd, status: "pending" });
         await approval.update({ id: call.id, name: call.name, input: call.arguments, cwd: this.#cwd, status: "completed", output: result });
       },
-      execute: async (call, callSignal) =>
-        this.#execute(call, budgets, approval, callSignal ?? signal),
+      execute: async (call, callSignal, onImages) =>
+        this.#execute(call, budgets, approval, callSignal ?? signal, onImages),
     };
   }
 
@@ -490,6 +521,7 @@ export class ModelToolSession {
     budgets: RuntimeBudgets,
     approval: ToolApproval,
     signal: AbortSignal,
+    onImages?: (images: readonly ChatToolImagePart[]) => void,
   ) {
     signal.throwIfAborted();
     const tool = this.#tools.get(call.name);
@@ -583,7 +615,7 @@ export class ModelToolSession {
     }
     await approval.update({ ...activity, status: "in_progress" });
     try {
-      const result = await tool.run(args, signal, budgets);
+      const result = await tool.run(args, signal, budgets, onImages !== undefined);
       signal.throwIfAborted();
       const maximum = ["exec_command", "git", "read_file"].includes(call.name)
         ? nativeOutputBytes(args, budgets)
@@ -595,7 +627,7 @@ export class ModelToolSession {
         outcome,
         ...bounded,
       });
-      const modelVisibleBytes = Buffer.byteLength(text, "utf8");
+      const modelVisibleBytes = Buffer.byteLength(text, "utf8") + (result.images ?? []).reduce((sum, image) => sum + Buffer.byteLength(image.dataRef, "utf8"), 0);
       const inspectorText = result.displayText === undefined
         ? JSON.stringify({
             status: result.failed ? "failed" : "completed",
@@ -617,6 +649,7 @@ export class ModelToolSession {
         modelVisibleBytes,
         output: inspectorText,
       });
+      if (result.images?.length) onImages?.(result.images);
       return text;
     } catch (error) {
       // SDK/provider errors may contain credentials or raw payloads. Publish no raw error.

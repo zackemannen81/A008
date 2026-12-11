@@ -350,7 +350,7 @@ export interface A008AcpAgentOptions {
     options?: AcpCreateSessionOptions,
   ) => AcpTurnSession;
   /** Resolve a validated source locator into transient provider-ready image input. */
-  readonly resolveImageAttachment?: (locator: string) => ChatImageAttachment;
+  readonly resolveImageAttachment?: (locator: string) => ChatImageAttachment | Promise<ChatImageAttachment>;
   readonly registry?: ModelRegistry;
   /** Extra chat models from the user catalog. Reloaded on each resolve. */
   readonly extraProfiles?: () => readonly ModelProfile[];
@@ -552,7 +552,6 @@ export class A008AcpAgent {
     const restoredWorkspaceChat = state.workspaceConversation
       ? this.#ensureChat(state)
       : undefined;
-    let imageAttachment: ChatImageAttachment | undefined;
     if (input.image !== undefined) {
       const profile = this.#resolveProfile(state.model);
       if (!acceptsModality(profile, "image")) {
@@ -567,7 +566,6 @@ export class A008AcpAgent {
           "Native vision requires the configured A008 source store.",
         );
       }
-      imageAttachment = this.#resolveImageAttachment(input.image.locator);
     }
     const chat = restoredWorkspaceChat ?? this.#ensureChat(state);
     const content = input.text;
@@ -597,6 +595,10 @@ export class A008AcpAgent {
     };
 
     try {
+      const imageAttachment = input.image === undefined
+        ? undefined
+        : await this.#resolveImageAttachment!(input.image.locator);
+      controller.signal.throwIfAborted();
       const completion = await chat.send(content, {
         ...(imageAttachment === undefined
           ? {}

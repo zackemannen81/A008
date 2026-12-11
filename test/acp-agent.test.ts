@@ -520,7 +520,8 @@ test("ACP native source image is capability-gated and stays invocation-local", a
       });
       return created;
     },
-    resolveImageAttachment(locator) {
+    async resolveImageAttachment(locator) {
+      await Promise.resolve();
       assert.match(locator, /^source:/u);
       return { mediaType: "image/png", dataRef: "data:image/png;base64,AAAA" };
     },

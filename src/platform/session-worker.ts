@@ -166,7 +166,7 @@ const rpc = new SessionIpc(
       const imageAttachment =
         run.attachment === undefined
           ? undefined
-          : project.runtime.resolveImageAttachment(run.attachment.locator);
+          : await project.runtime.resolveImageAttachment(run.attachment.locator);
       return await completePlatformTextTurn(
         session,
         run.text,

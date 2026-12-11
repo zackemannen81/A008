@@ -56,11 +56,15 @@ reported tool success is not proof of arbitrary task completion. Mutation or
 unknown effects advance the observation epoch; older evidence is historical.
 Operation predicates record success at execution time, never ongoing validity.
 
-Provider requests retain the original task/retrieval input and runtime-owned
-workspace locks, current state and one complete raw native tool round. The existing
-exact route/request-byte guard remains authoritative. There is no mandatory
-planner or model reducer for this version. Oversized mandatory context fails
-closed. Accumulated evidence does not enter every request: `a008_read_evidence`
+Provider requests retain the original task/retrieval input, runtime-owned
+workspace locks and current state. A008-0234 local candidate: newly started
+operational runs retain every complete native tool round until the existing
+request-byte ceiling refuses dispatch; no silent automatic eviction. The
+checkpoint carries retainCompleteRounds=true and cannot change policy midway.
+Older operational checkpoints keep their one-round policy. There is no new
+planner, reducer or model call. Retained raw rounds increase request volume and
+recovery snapshot size; this is a continuity-first benchmark candidate, not an
+optimal long-run selection algorithm. For older retained evidence, `a008_read_evidence`
 returns a 3,000-character page from existing run-scoped terminal activity through
 private IPC. This is retained historical activity, subject to existing activity
 retention/truncation, not an unlimited raw-output archive. `a008_update_execution`
@@ -92,6 +96,17 @@ The earlier reducer/workflow sections below describe legacy recovery behavior
 where they differ from this version. Verification and limits:
 [A008-0229 evidence](evidence/A008-0229/README.md).
 
+### A008-0234 dialogue and diagnostic repair (local candidate)
+
+The worker receives complete text for up to four recent dialogue messages
+(two completed turns), under the existing invocation/request limits. Retrieval
+classification retains its existing 1,000-character excerpts. No memory item
+projection, classifier contract or extraction behavior is changed.
+Explicit raw tracing defaults to 8 Mi characters per event and 256 MiB per file;
+safe-mode defaults are unchanged. Oversized escaped payloads retain the largest
+prefix that fits when possible; truncation remains explicitly marked. Raw logs
+remain sensitive local diagnostics. See [handoff](handoffs/A008-0234.md).
+
 ## Durable workflow progress receipt (A008-0225)
 
 `ChatSession` calls `recordSelection` for both `a008_select_tools` and `a008_update_workflow` before saving a durable continuation boundary, so each locally executed tool is backed by a terminal GUI activity event. The PlatformStore source-binding test remains strict; no synthetic receipts or replay of external effects. Worktree-root fingerprinting uses `path.relative(realpath(root), realpath(gitRoot)) === ""` for platform-aware canonical identity. The repo-root `RESTART-A008.cmd` delegates to `restart-a008.ps1` and the Node SQLite guard `check-a008-active.cjs`, which validates ownership of port 8787, refuses to interrupt active runs absent deliberate `-Force`, restarts the Node GUI host and checks HTTP availability.
@@ -116,7 +131,7 @@ During reduction a structurally valid model proposal is checked against real req
 
 Native stored PNG/JPEG/WebP images larger than 1,000,000 bytes are resized and encoded as WebP with a finite 1 MB provider-only ceiling, before the image data URL is assembled. The original source artifact and its locator are unchanged. Small images and GIFs retain their original bytes; failed optimization is reported as a configuration error without silently sending an oversized replacement. The portable runtime now directly depends on @napi-rs/canvas 1.0.8.
 
-MCP tool results retain textual blocks, metadata, outcomes and artifact paths but omit Base64 from image/audio content blocks when preparing model-visible text and activity records. The model gets a small structured omission marker instead of a truncated JSON-encoded image. No image recognition claim is made for the omitted blob; actual image viewing must use an explicit supported viewer/attachment path. Streaming and continuation/recovery policy are unchanged.
+MCP tool results retain textual blocks, metadata, outcomes and artifact paths; binary Base64 never enters the text or activity record. A008-0234 follow-up awaits native image decoding (including direct attachments) and sends successful MCP image blocks as separate native visual input, explicitly attributed to the originating tool call and content index. ACME tool results remain JSON; the visual evidence is projected after completed results in runtime-generated untrusted user-role image messages. The original user attachment stays on its existing message. Audio and unsupported/unpreparable images remain explicitly omitted. Per MCP result the binary image allowance is min(512,000 bytes, floor(chatInputBytes/3)), divided among returned images; existing whole-request ceilings remain authoritative. Images remain available throughout the live turn in an invocation-local VisualEvidenceBank, deduplicated by hash of the prepared media type and data reference, with all source-call and round bindings retained. New observations are projected automatically. Operational a008_update_execution accepts releaseImages (exact visual IDs) only for previously delivered active images with source-linked candidate notes; a008_read_evidence with exact visual ID and offset 0 restores the same retained pixels without replay. No time-based eviction. A manifest exposes active state and source bindings. Non-operational runs retain images as before. Ordinary memory, activity and durable checkpoint text do not contain image payloads. Recovery of a process that lost this transient evidence fails closed; no tool is replayed. Explicit raw provider traces may contain encoded images. Owner verified live PDF/JPEG visibility before selective projection; selective release is verified in deterministic fixtures, not yet in live operation. Canonical request ceiling remains in force; when active tool images and a measurement method are present, the exact selected-route serializer is also measured against the working request ceiling. Embedded routes without that exact measurement fail closed rather than bypass it. Debug traces include imageDataBytes on chat requests and elapsedMs plus allowlisted nested network errorCode on fetch failures where available. Ambiguous delivery remains non-retryable.
 
 ## Reducer-pause lease lifecycle — A008-0220
 
@@ -716,8 +731,9 @@ timeout renewal immediately after a reducer pause is durably saved, before child
 shutdown can accidentally fence that checkpoint.
 
 A008-0221 bounds oversized model-only image inputs and replaces MCP image/audio
-Base64 blocks in model-visible results with metadata; original attachment files
-and effect-recovery rules are unchanged. A008-0222 validates reducer source
+Base64 blocks in model-visible text with metadata. A008-0234 additionally projects
+prepared MCP images separately; recovery refuses lost transient visual evidence.
+Original attachment files and effect fences are unchanged. A008-0222 validates reducer source
 bindings and may construct a bounded observed-evidence ledger only when a durable
 continuation journal owns the effects and the evidence fits. Otherwise the run
 pauses safely; it does not replay tools.

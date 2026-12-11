@@ -238,19 +238,13 @@ for (const stream of [false, true])
             body.input.filter(
               (item: any) => item.type === "function_call_output",
             ).length,
-            1,
+            requests - 1,
           );
-          const output = body.input.find(
-            (item: any) => item.type === "function_call_output",
-          );
-          assert.equal(output.call_id, `native-${requests - 1}`);
-          assert.ok(
-            body.input.some(
-              (item: any) =>
-                item.type === "function_call" &&
-                item.call_id === output.call_id,
-            ),
-          );
+          for (let n = 1; n < requests; n++) {
+            const callId = `native-${n}`;
+            assert.ok(body.input.some((item: any) => item.type === "function_call_output" && item.call_id === callId));
+            assert.ok(body.input.some((item: any) => item.type === "function_call" && item.call_id === callId));
+          }
         }
         const output =
           requests < 3
@@ -377,7 +371,7 @@ test("batch rejects unselected tools and insufficient physical budget before dis
   }
 });
 
-test("110 rounds keep bounded context, retain blocker and restore without reducer or replay", async (t) => {
+test("110 small rounds preserve complete evidence, retain blocker and restore without reducer or replay", async (t) => {
   let latest: RunContinuationRecovery | undefined;
   let requests = 0,
     effects = 0,
@@ -389,7 +383,7 @@ test("110 rounds keep bounded context, retain blocker and restore without reduce
       requests++;
       const state = projection(request);
       requestBytes.push(Buffer.byteLength(JSON.stringify(request)));
-      assert.ok(request.messages.filter((m) => m.role === "tool").length <= 1);
+      assert.equal(request.messages.filter((m) => m.role === "tool").length, state.revision - 1);
       if (effects === 55 && crash) {
         crash = false;
         throw Error("simulated process loss");
@@ -427,7 +421,7 @@ test("110 rounds keep bounded context, retain blocker and restore without reduce
   const tools = () => ({
     definitions,
     maximumCalls: 125,
-    workingContext: working,
+    workingContext: { ...working, maximumRequestBytes: 150000 },
     durableWorkingContext: {
       recovery: {
         ...(latest ? { resume: latest } : {}),
@@ -443,7 +437,7 @@ test("110 rounds keep bounded context, retain blocker and restore without reduce
       effects++;
       return JSON.stringify({
         status: "completed",
-        text: "key absent; " + "bounded evidence ".repeat(300),
+        text: "key absent; bounded evidence",
       });
     },
   });
@@ -464,11 +458,9 @@ test("110 rounds keep bounded context, retain blocker and restore without reduce
   assert.match(answer.message.content, /110 reads/);
   assert.equal(effects, 110);
   assert.equal(latest!.operational!.snapshot.value.notes[0]!.key, "missing");
-  assert.ok(Math.max(...requestBytes) < 50000);
-  assert.ok(
-    requestBytes.at(-1)! <= requestBytes[30]! + 1000,
-    "context plateaus instead of growing with history",
-  );
+  assert.ok(Math.max(...requestBytes) < 150000);
+  assert.equal(latest!.recentInteractions.length, latest!.completedInteractions);
+  assert.equal(latest!.operational!.retainCompleteRounds, true);
   assert.equal(
     requests,
     114,
@@ -560,7 +552,7 @@ test("batch dispatch uses selected tools, physical budgets, receipts and no mode
   assert.equal(requests, 3);
   assert.equal(effects, 2);
   assert.equal(saved!.usedToolCallIds.length, 4);
-  assert.equal(saved!.recentInteractions[0]!.executedTools!.length, 2);
+  assert.equal(saved!.recentInteractions.at(-1)!.executedTools!.length, 2);
   assert.deepEqual(receipts, ["a008_select_tools", EXECUTE_OPERATIONS]);
   assert.equal(fences, 5);
 });
@@ -694,4 +686,71 @@ test("controlled legacy/state comparison preserves the same 110-read acceptance 
       results,
     }),
   );
+});
+
+test("operational context preserves decision-relevant content beyond the latest round", async () => {
+  let roundNumber = 0;
+  let effects = 0;
+  const tokenA = "governance-tail-" + randomUUID();
+  const tokenB = "workflow-tail-" + randomUUID();
+  const session = new ChatSession({
+    model: "fixture",
+    transport: {
+      async complete(request) {
+        roundNumber++;
+        if (roundNumber === 1) return call("select", "a008_select_tools", { names: ["read_file"] });
+        if (roundNumber === 2) return call("a", "read_file", { path: "AGENTS.md" });
+        if (roundNumber === 3) return call("b", "read_file", { path: "TASK_WORKFLOW.md" });
+        if (roundNumber === 4) return call("c", "read_file", { path: "CURRENT_TASK.md" });
+        const observed = request.messages.filter(m => m.role === "tool").map(m => m.content).join("\n");
+        assert.ok(observed.includes(tokenA), "original governance tail must still be available");
+        assert.ok(observed.includes(tokenB), "original workflow tail must still be available");
+        assert.ok(observed.includes("current task"));
+        return { message: { role: "assistant", content: "ready" } };
+      },
+    },
+  });
+  const result = await session.send("Read all three authorities before acting", {
+    tools: {
+      definitions, maximumCalls: 4, workingContext: working,
+      execute: async c => {
+        effects++;
+        const path = JSON.parse(c.arguments).path;
+        return JSON.stringify({ status: "completed", text: path === "AGENTS.md" ? "a".repeat(2000) + tokenA : path === "TASK_WORKFLOW.md" ? "b".repeat(2000) + tokenB : "current task" });
+      },
+    },
+  });
+  assert.equal(result.message.content, "ready");
+  assert.equal(effects, 3);
+  assert.equal(roundNumber, 5);
+});
+
+test("operational hard budget refuses dispatch without silently discarding completed evidence", async () => {
+  let rounds = 0;
+  let latest: RunContinuationRecovery | undefined;
+  const session = new ChatSession({
+    model: "fixture",
+    transport: {
+      async complete() {
+        rounds++;
+        if (rounds === 1) return call("select", "a008_select_tools", { names: ["read_file"] });
+        return call("read-" + rounds, "read_file", { path: "file" });
+      },
+    },
+  });
+  await assert.rejects(session.send("Read until bounded", {
+    tools: {
+      definitions, maximumCalls: 10,
+      workingContext: { ...working, maximumRequestBytes: 18000 },
+      durableWorkingContext: {
+        recovery: { beforeEffect: async () => {} },
+        persist: async write => { latest = validateContinuationRecovery(write.recovery!, 16000); },
+      },
+      execute: async () => JSON.stringify({ status: "completed", text: "x".repeat(9000) }),
+    },
+  }), /request byte budget/);
+  assert.ok(latest?.operational?.retainCompleteRounds);
+  assert.equal(latest!.recentInteractions.length, latest!.completedInteractions);
+  assert.ok(latest!.recentInteractions.length >= 2);
+  assert.ok(rounds < 10);
 });

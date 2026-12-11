@@ -89,7 +89,7 @@ export interface ChatTools {
     readonly seed: RunExecutionStateSeed;
     readonly maximumBytes?: number;
   };
-  execute(call: ChatToolCall, signal?: AbortSignal): Promise<string>;
+  execute(call: ChatToolCall, signal?: AbortSignal, onImages?: (images: readonly ChatToolImagePart[]) => void): Promise<string>;
 }
 
 export interface ChatGenerationOptions {
@@ -110,6 +110,17 @@ export interface ChatImageAttachment {
   readonly dataRef: string;
 }
 
+/** Transient visual evidence, identified by original MCP content position. */
+export interface ChatToolImagePart extends ChatImageAttachment {
+  readonly partIndex: number;
+  readonly visualId?: string;
+}
+export interface ChatToolImageEvidence {
+  readonly callId: string;
+  readonly toolName: string;
+  readonly images: readonly ChatToolImagePart[];
+}
+
 export interface SerializedChatRequestMeasurement {
   readonly routeId: string;
   readonly serializedBytes: number;
@@ -119,6 +130,7 @@ export interface ChatRequest {
   readonly model: string;
   readonly messages: readonly ChatWireMessage[];
   readonly imageAttachments?: readonly ChatImageAttachment[];
+  readonly toolImages?: readonly ChatToolImageEvidence[];
   readonly tools?: readonly ChatToolDefinition[];
   readonly options?: ChatGenerationOptions;
   readonly outputSchema?: { readonly name: string; readonly schema: Readonly<Record<string, unknown>> };

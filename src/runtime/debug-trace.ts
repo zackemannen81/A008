@@ -78,6 +78,9 @@ const SECRET_HEADER =
 const SECRET_HEADER_PART = /(api-?key|token|secret|password|authorization)/iu;
 export const DEFAULT_TRACE_EVENT_CHARS = 65_536;
 export const DEFAULT_TRACE_FILE_BYTES = 8 * 1024 * 1024;
+// Explicit raw diagnostics must fit ordinary requests after nested JSON escaping.
+const RAW_TRACE_EVENT_CHARS = 8 * 1024 * 1024;
+const RAW_TRACE_FILE_BYTES = 256 * 1024 * 1024;
 const RAW_WARNING =
   "raw debug trace writes local prompts, projected memory, reasoning, answers, and semantic JSON";
 
@@ -110,15 +113,6 @@ export function redactSecrets(
   return result;
 }
 
-function boundText(
-  value: string,
-  maximum: number,
-): { readonly value: string; readonly truncated: boolean } {
-  if (value.length <= maximum) {
-    return { value, truncated: false };
-  }
-  return { value: value.slice(0, maximum), truncated: true };
-}
 
 function semanticOperation(
   request: ChatRequest,
@@ -202,8 +196,8 @@ class WritingDebugTracer implements DebugTraceObserver {
     this.#filePath = options.filePath;
     this.#stderr = options.stderr;
     this.#secrets = options.secrets ?? [];
-    this.#maxEventChars = options.maxEventChars ?? DEFAULT_TRACE_EVENT_CHARS;
-    this.#maxFileBytes = options.maxFileBytes ?? DEFAULT_TRACE_FILE_BYTES;
+    this.#maxEventChars = options.maxEventChars ?? (this.mode === "raw" ? RAW_TRACE_EVENT_CHARS : DEFAULT_TRACE_EVENT_CHARS);
+    this.#maxFileBytes = options.maxFileBytes ?? (this.mode === "raw" ? RAW_TRACE_FILE_BYTES : DEFAULT_TRACE_FILE_BYTES);
     this.#now = options.now ?? (() => new Date());
   }
 
@@ -303,18 +297,19 @@ class WritingDebugTracer implements DebugTraceObserver {
         typeof event.payload === "string"
           ? event.payload
           : JSON.stringify(event.payload);
-      const bounded = boundText(
-        payloadText,
-        Math.max(256, this.#maxEventChars - 512),
-      );
-      const reduced: DebugTraceEvent = {
-        ...event,
-        payload: bounded.value,
-        truncated: true,
-      };
-      if (JSON.stringify(reduced).length <= this.#maxEventChars) {
-        return reduced;
+      // Measure the actual serialized record: an already JSON-encoded body
+      // can expand substantially when escaped again. Preserve the largest prefix.
+      let low = 0, high = Math.min(payloadText.length, this.#maxEventChars);
+      let best: DebugTraceEvent | undefined;
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2);
+        const reduced: DebugTraceEvent = { ...event, payload: payloadText.slice(0, middle), truncated: true };
+        if (JSON.stringify(reduced).length <= this.#maxEventChars) {
+          best = reduced;
+          low = middle + 1;
+        } else high = middle - 1;
       }
+      if (best) return best;
     }
     const { payload: _payload, ...rest } = event;
     return { ...rest, truncated: true };
@@ -443,6 +438,7 @@ export function tracedChatTransport(
         sizes: {
           messageCount: request.messages.length,
           requestBytes: Buffer.byteLength(serialized, "utf8"),
+          imageDataBytes: [...(request.imageAttachments ?? []), ...(request.toolImages ?? []).flatMap(e => e.images)].reduce((sum, image) => sum + Buffer.byteLength(image.dataRef, "utf8"), 0),
         },
         summary: `messages=${request.messages.length}`,
         payload: tracer.mode === "raw" ? serialized : undefined,
@@ -513,6 +509,7 @@ export function tracedFetch(
     );
     const rawBody = typeof init?.body === "string" ? init.body : "";
     const httpCallId = randomUUID();
+    const started = Date.now();
     const operation = providerOperationFromBody(rawBody);
     tracer.emit({
       traceId,
@@ -542,6 +539,7 @@ export function tracedFetch(
             sizes: {
               responseBytes: Buffer.byteLength(text, "utf8"),
               httpStatus: response.status,
+              elapsedMs: Date.now() - started,
             },
             summary: `HTTP ${response.status}`,
             payload:
@@ -560,11 +558,24 @@ export function tracedFetch(
         phase: "provider_http_response",
         operation,
         status: "error",
-        summary: error instanceof Error ? error.message : "fetch failed",
+        summary: "fetch failed",
+        sizes: { elapsedMs: Date.now() - started },
+        ...networkErrorCode(error),
       });
       throw error;
     }
   };
+}
+
+/** Do not serialize error causes: they may contain credentials, URLs or request bodies. */
+function networkErrorCode(error: unknown): { errorCode?: string } {
+  let value = error;
+  for (let depth = 0; depth < 5 && value && typeof value === "object"; depth++) {
+    const e = value as { code?: unknown; cause?: unknown };
+    if (typeof e.code === "string" && /^(?:UND_ERR_[A-Z_]+|E(?:CONNRESET|CONNREFUSED|TIMEDOUT|PIPE|HOSTUNREACH|NETUNREACH|AI_AGAIN|NOTFOUND)|ABORT_ERR|ERR_TLS_[A-Z_]+|CERT_HAS_EXPIRED|UNABLE_TO_VERIFY_LEAF_SIGNATURE)$/u.test(e.code)) return { errorCode: e.code };
+    value = e.cause;
+  }
+  return {};
 }
 
 function providerOperationFromBody(rawBody: string): string {

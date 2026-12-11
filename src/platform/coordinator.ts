@@ -364,6 +364,10 @@ export class PlatformCoordinator {
         continue;
       }
       const recovery = recovering ? this.#store.readContinuationRecovery(scope, run.id) : undefined;
+      if (recovery?.recovery.hasTransientToolImages) {
+        this.#store.rejectContinuationRecovery(scope, run.id, run.revision, "Checkpoint requires transient visual tool evidence lost with the prior process. Review effects before starting a new turn; no work was replayed.");
+        return true;
+      }
       if (recovering && !recovery) {
         this.#store.rejectContinuationRecovery(scope, run.id, run.revision, "Checkpoint findings are uncertain: no valid unfenced recovery boundary remains. Review effects before dependent work.");
         return true;

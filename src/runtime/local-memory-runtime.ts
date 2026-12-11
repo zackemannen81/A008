@@ -1342,7 +1342,7 @@ export class LocalMemoryRuntime {
     return { chat: memoryAware, coordinator };
   }
 
-  resolveImageAttachment(locator: string): ChatImageAttachment {
+  async resolveImageAttachment(locator: string): Promise<ChatImageAttachment> {
     if (this.#closed)
       throw new ChatError("configuration", "Local memory runtime is closed.");
     if (this.sourceStoreRoot === undefined) {
@@ -1364,7 +1364,7 @@ export class LocalMemoryRuntime {
         `Native vision attachment must be PNG, JPEG, WebP or GIF; stored source is ${mediaType}.`,
       );
     }
-    const vision = prepareVisionImage(bytes, mediaType);
+    const vision = await prepareVisionImage(bytes, mediaType);
     return {
       mediaType: vision.mediaType,
       dataRef: `data:${vision.mediaType};base64,${vision.bytes.toString("base64")}`,

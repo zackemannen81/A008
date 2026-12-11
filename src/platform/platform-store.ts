@@ -1203,6 +1203,8 @@ export class PlatformStore {
       if (!!priorRecovery?.operational !== !!recovery?.operational && priorRecovery)
         throw new PlatformStoreError("REVISION_CONFLICT", "Cannot switch execution format within a run");
       if (recovery?.operational) {
+        if (priorRecovery?.operational && priorRecovery.operational.retainCompleteRounds !== recovery.operational.retainCompleteRounds)
+          throw new PlatformStoreError("REVISION_CONFLICT", "Cannot switch operational retention policy within a run");
         const previousRevision = priorRecovery?.operational?.snapshot.revision ?? 0;
         if (checkpoint.expectedGeneration !== previousRevision ||
             recovery.completedInteractions !== (priorRecovery?.completedInteractions ?? 0) + 1 ||

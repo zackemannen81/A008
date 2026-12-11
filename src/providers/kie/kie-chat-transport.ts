@@ -73,7 +73,7 @@ function isAbortError(cause: unknown): boolean {
 
 export class KieChatTransport implements ChatTransport {
   measureRequest(request: ChatRequest) {
-    if (request.imageAttachments?.length) {
+    if (request.imageAttachments?.length || request.toolImages?.some(e => e.images.length)) {
       throw new ChatError("configuration", "Native vision is not mapped for the current KIE chat transport.");
     }
     const endpoint = this.#endpoint ?? kieChatCompletionsUrl(request.model);
@@ -115,7 +115,7 @@ export class KieChatTransport implements ChatTransport {
     request: ChatRequest,
     callbacks: ChatCallbacks = {},
   ): Promise<ChatCompletion> {
-    if (request.imageAttachments?.length) {
+    if (request.imageAttachments?.length || request.toolImages?.some(e => e.images.length)) {
       throw new ChatError(
         "configuration",
         "Native vision is not mapped for the current KIE chat transport.",

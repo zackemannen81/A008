@@ -1,3 +1,4 @@
+import { projectChatImages } from "../../core/chat-image-projection.js";
 import { ChatError } from "../../core/errors.js";
 import {
   acmeProviderHint,
@@ -254,23 +255,12 @@ export function buildAcmeExecuteBody(
     };
   },
 ): Record<string, unknown> {
-  let attachmentUserIndex = -1;
-  if (request.imageAttachments?.length) {
-    request.messages.forEach((message, index) => {
-      if (message.role === "user") attachmentUserIndex = index;
-    });
-    if (attachmentUserIndex < 0)
-      throw new ChatError(
-        "configuration",
-        "Native vision requires a user message.",
-      );
-  }
-  const messages = request.messages.map((message, index) => ({
+  const messages = projectChatImages(request).map(({ message, images }) => ({
     role: message.role,
     content: [
       ...messageContent(message),
-      ...(index === attachmentUserIndex
-        ? request.imageAttachments!.map((image) => ({
+      ...(images?.length
+        ? images.map((image) => ({
             type: "image",
             mediaType: image.mediaType,
             dataRef: image.dataRef,
@@ -327,7 +317,7 @@ export function buildAcmeExecuteBody(
   if (request.outputSchema) requiredCapabilities.structuredOutput = true;
   if (request.tools !== undefined && request.tools.length > 0)
     requiredCapabilities.tools = true;
-  if (request.imageAttachments?.length) requiredCapabilities.vision = true;
+  if (request.imageAttachments?.length || request.toolImages?.some(e => e.images.length)) requiredCapabilities.vision = true;
   if (Object.keys(requiredCapabilities).length > 0)
     body.requiredCapabilities = requiredCapabilities;
   return body;

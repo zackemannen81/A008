@@ -458,3 +458,32 @@ test("A008-0229 operational state commits atomically with source evidence and re
   try { assert.equal(reopened.readContinuationRecovery(scope, f.run.id)!.recovery.operational!.snapshot.revision, 3); }
   finally { reopened.close(); }
 });
+
+test("A008-0234 complete operational evidence survives reopen and rejects policy downgrade", async t => {
+  const { initialOperationalState, observeOperationalRound } = await import("../src/core/operational-state.js");
+  const f = fixture(); t.after(f.dispose);
+  const all = [...f.checkpoint.sourceInteractions, ...f.checkpoint.recovery!.recentInteractions];
+  let snapshot = initialOperationalState("runtime", 16000);
+  let generation = 0;
+  for (const [index, interaction] of all.entries()) {
+    snapshot = observeOperationalRound(snapshot, interaction, 16000);
+    const state = { version: RUN_CONTINUATION_STATE_VERSION, runId: "runtime", verifiedFacts: [], hypotheses: [], completedActions: [] };
+    const checkpoint: RunContinuationCheckpointWrite = { runId: "runtime", state, maximumStateBytes: 16000, sourceInteractions: [interaction], expectedGeneration: generation,
+      recovery: { version: 1, state, completedInteractions: index + 1, recentInteractions: all.slice(0, index + 1), usedToolCallIds: all.slice(0, index + 1).map((_, i) => "tool-" + (i + 1)), routeId: "fixture-route", operational: { snapshot, selectedTools: ["read_file"], retainCompleteRounds: true } } };
+    if (index > 0) {
+      const bad = { ...checkpoint, recovery: { ...checkpoint.recovery!, recentInteractions: [interaction], operational: { snapshot, selectedTools: ["read_file"] } } };
+      assert.throws(() => f.store.saveContinuationBoundary(scope, f.lease(), bad, f.cwd), /retention policy/);
+      const incomplete = { ...checkpoint, recovery: { ...checkpoint.recovery!, recentInteractions: [interaction] } };
+      assert.throws(() => f.store.saveContinuationBoundary(scope, f.lease(), incomplete, f.cwd), /Incomplete retained operational context/);
+    }
+    f.store.saveContinuationBoundary(scope, f.lease(), checkpoint, f.cwd);
+    generation = snapshot.revision;
+  }
+  f.interrupt();
+  const reopened = new PlatformStore({ filename: f.filename });
+  try {
+    const recovery = reopened.readContinuationRecovery(scope, f.run.id)!.recovery;
+    assert.equal(recovery.operational!.retainCompleteRounds, true);
+    assert.deepEqual(recovery.recentInteractions, all);
+  } finally { reopened.close(); }
+});

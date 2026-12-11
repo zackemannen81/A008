@@ -1,5 +1,23 @@
 # Current Status — A008
 
+## A008-0234 — runtime information continuity (local benchmark candidate)
+
+Local branch fixes loss of recent dialogue and completed tool results under the
+existing request ceiling. Version-bound recovery preserves complete rounds; old
+checkpoints retain their previous policy. Raw trace limits are improved. No
+semantic-memory migration or production cutover. Build and targeted local tests
+pass, with one pre-existing ACME parity failure reproduced with baseline source
+modules. Owner reported successful VTB documentation run and direct-image
+visibility after awaited decoding; final browser implementation remains blocked
+by visual tool access. Native MCP image projection is now verified through a
+local stdio fixture and actual embedded Responses serializer (simulated endpoint);
+owner verified live PDF/JPEG viewing. A subsequent 32-request live run failed
+with fetch failed after 31 HTTP 200 responses; underlying network cause unknown.
+Selective visual projection and safer diagnostics implemented and locally verified;
+15-image fixture reduces actual request bytes from 52.11 MB to 2.79 MB when
+explicitly released, same 25 provider calls, with exact image reactivation.
+Live selective-projection acceptance pending. See [handoff](handoffs/A008-0234.md).
+
 ## A008-0233 — implementation in progress, session-limit checkpoint
 
 Owner approved the schema and autonomous implementation. Candidate canonical storage,

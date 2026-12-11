@@ -48,8 +48,11 @@ records remain internal. Worker and extractor share this projection. The extract
 uses item positions for runtime identity resolution; reinforcement, state updates,
 classification, retrieval selection and decay retain their existing authority.
 Run-local tool progress and opaque provider continuation tokens are execution state,
-not knowledge. Recent dialogue is a bounded untrusted scope excerpt, never durable
-semantic truth. ADR 0063 and SYSTEMDOC describe the runtime implementation.
+not knowledge. Recent dialogue is bounded untrusted context, never durable
+semantic truth. A008-0234 distinguishes complete recent worker dialogue from
+bounded classifier excerpts and retains complete operational rounds under the
+request ceiling. SYSTEMDOC describes the runtime implementation; the semantic
+memory model is unchanged.
 
 Status: Normativ målmodell
 Syfte: Kanonisk beskrivning av hur A008 representerar kunskap, current state, history, provenance, adaptivt minne, retrieval och context.
