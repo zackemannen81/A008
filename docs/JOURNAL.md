@@ -2970,3 +2970,12 @@ Added semantic retrieval necessity (`retrieve`), bounded narrow scope labels, ex
 - Broad core: 896/917 pass; 20 known baseline failures and one startup timeout that passes isolated. No newly unresolved regression; existing lint findings remain, none new. Zero live provider calls/cost and no user-database cutover, deployment or publication.
 - Immutable archive: docs/finished/A008-0231_information-persistence-redesign.md. Handoff: docs/handoffs/A008-0231.md. Evidence: docs/evidence/A008-0231/README.md. CURRENT_TASK restored byte-for-byte before push; separate owner root input remains untouched/untracked.
 - Signature: Codex (operator)
+
+## 2026-12-11 — A008-0232 documentation integrated; A008-0233 allocated
+
+- Integrated a39b6ea and 3c2b9d4 locally by fast-forward: current memory target,
+  explicit ADR 0067 precedence, schema review package and JSON-boundary backlog.
+- Owner approved the schema proposal and authorized autonomous implementation,
+  verification and closure, including JSON follow-up. Allocated A008-0233 on main.
+- A008-0232 changed documentation only; schema 5 remains operational at allocation.
+- Signature: Codex (operator)
