@@ -14,6 +14,7 @@ becomes actionable only through an accepted decision or reviewed task.
 
 | Member | Current relationship |
 | --- | --- |
+| [A008-0232_memory-schema-proposal.md](A008-0232_memory-schema-proposal.md) | Proposed; memory schema review against the approved target, no implementation authority. |
 | [`A008-information-persistence-redesign.md`](A008-information-persistence-redesign.md) | Owner-supplied non-authoritative proposal; reviewed implementation scope and verification belong to A008-0231 and ADR 0066. |
 | [`A008_StateDrivenExecutionArchitecture.md`](A008_StateDrivenExecutionArchitecture.md) | Non-authoritative architectural proposal, explicitly a draft; not accepted product direction. |
 | [`A008-0227_execution-architecture-capability-gap-analysis.md`](A008-0227_execution-architecture-capability-gap-analysis.md) | Non-authoritative, source-linked comparison of current A008 execution capabilities with ACME; see its handoff and `CURRENT_STATUS.md` for limits. |

@@ -1,3 +1,4 @@
+import { memoryUsageSnapshotSchema } from "../core/memory-usage.js";
 import { parseRuntimeId } from "../identity/runtime-id.js";
 import { MemoryError } from "../memory/errors.js";
 import { KnowledgeModelError } from "../memory/knowledge/errors.js";
@@ -416,6 +417,7 @@ function validatedBatch(batch: StagedKnowledgeBatch): StagedKnowledgeBatch {
     taskId,
     agentId,
     origin,
+    ...(batch.runtimeUsage === undefined ? {} : { runtimeUsage: memoryUsageSnapshotSchema.parse(batch.runtimeUsage) }),
     skippedProposals: Array.isArray(batch.skippedProposals)
       ? batch.skippedProposals.map((reason, index) =>
           nonEmpty(reason, `skipped proposal reason ${index + 1}`),
@@ -661,6 +663,11 @@ export class PostOutputMemoryCoordinator {
       } catch (error) {
         return { status: "staging_failed", error };
       }
+      if (input.kind !== "source" && input.runtimeUsage !== undefined) {
+        const usage = memoryUsageSnapshotSchema.parse(input.runtimeUsage);
+        if (usage.turnKey !== `${batch.projectId}:${batch.conversationId}:${batch.taskId}`) throw new MemoryError("policy", "Runtime usage belongs to another turn");
+        batch = { ...batch, runtimeUsage: usage };
+      }
       return await this.#continue(batch, 0, [], context);
     } finally {
       this.#active = false;
@@ -739,15 +746,16 @@ export class PostOutputMemoryCoordinator {
   ): Promise<PostOutputMemoryResult> {
     const records = priorRecords.map(copyRecord);
     const skipped: SkippedPostOutputProposal[] = [];
-    let reinforcementRecords: readonly PostOutputMemoryReinforcementRecord[] = [];
-    if ((batch.reinforcements ?? []).length > 0) {
+    const complete = async (): Promise<PostOutputMemoryResult> => {
+      let reinforcementRecords: readonly PostOutputMemoryReinforcementRecord[] = [];
+    if ((batch.reinforcements ?? []).length > 0 || (batch.runtimeUsage?.entries.length ?? 0) > 0) {
       if (this.#committer.commitReinforcements === undefined) {
         return {
           status: "commit_failed",
-          failedProposalIndex: startIndex,
+          failedProposalIndex: batch.proposals.length,
           checkpoint: {
             batch: validatedBatch(batch),
-            nextProposalIndex: startIndex,
+            nextProposalIndex: batch.proposals.length,
             records: records.map(copyRecord),
           },
           error: new MemoryError(
@@ -773,16 +781,21 @@ export class PostOutputMemoryCoordinator {
       } catch (error) {
         return {
           status: "commit_failed",
-          failedProposalIndex: startIndex,
+          failedProposalIndex: batch.proposals.length,
           checkpoint: {
             batch: validatedBatch(batch),
-            nextProposalIndex: startIndex,
+            nextProposalIndex: batch.proposals.length,
             records: records.map(copyRecord),
           },
           error,
         };
       }
     }
+      return {
+        status: "completed", batch: validatedBatch(batch), records: records.map(copyRecord),
+        reinforcements: reinforcementRecords.map(entry => ({ ...entry })), skippedProposals: [...skipped],
+      };
+    };
     if (
       this.#committer.commitBatch !== undefined &&
       startIndex < batch.proposals.length
@@ -864,13 +877,7 @@ export class PostOutputMemoryCoordinator {
           "batch committer ended before every proposal was processed",
         );
       }
-      return {
-        status: "completed",
-        batch: validatedBatch(batch),
-        records: records.map(copyRecord),
-        reinforcements: reinforcementRecords.map((entry) => ({ ...entry })),
-        skippedProposals: [...skipped],
-      };
+      return await complete();
     }
     for (
       let proposalIndex = startIndex;
@@ -951,13 +958,7 @@ export class PostOutputMemoryCoordinator {
         );
       }
     }
-    return {
-      status: "completed",
-      batch: validatedBatch(batch),
-      records: records.map(copyRecord),
-      reinforcements: reinforcementRecords.map((entry) => ({ ...entry })),
-      skippedProposals: [...skipped],
-    };
+    return await complete();
   }
 
   #begin(): void {

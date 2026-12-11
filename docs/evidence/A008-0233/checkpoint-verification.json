@@ -1,0 +1,49 @@
+{
+  "status": "intermediate, not final acceptance",
+  "broadRun": {
+    "tests": 930,
+    "pass": 909,
+    "fail": 21,
+    "failures": [
+      "Platform V3 client validates every contract operation and preserves injected credentials",
+      "Luna semantic retrieval and extraction omit unsupported temperature through ACME",
+      "memory prompt exposes bounded semantic identity while stripping runtime control fields",
+      "empty memory uses the same envelope and malformed projections fail closed",
+      "CLI keeps explicit --system distinct from fallback across model changes",
+      "real host HTTP surface preserves auth, runtime validation, payloads and binary boundaries",
+      "P2/A29: operation policy snapshots, old client saves and settings v3 preserve independent edge defaults",
+      "A008-0173: known file gains a property, reinforces once, changes state and survives SQLite reopen",
+      "source transfer preserves raw attribution and unknown time outside semantic payloads",
+      "compiled memory-loop benchmark proves read-answer-commit-reread",
+      "platform admin CLI lists, reads and cancels one real-host run without retrying",
+      "ADR 0055: history-only reads, process crash, replacement and reviewed effects preserve the durable session",
+      "normal sidebar chats isolate tools and share runtime; navigation and disconnect leave two accepted runs alive",
+      "projects and conversations run concurrently and keep seeded history singular",
+      "minimal docs-first uses the compact template",
+      "v1 inventory names every literal HTTP dispatch route and every templated route has a host dispatcher",
+      "platform V3 exports strict bounded durable resource contracts",
+      "exhausted invalid JSON creates safe source-backed state only with durable journal authorization",
+      "invalid reference from provider cannot be accepted, even if fallback can use real evidence",
+      "V2 tool approval executes once and live revoke denies pending work",
+      "A008-0139 detach denies pending approval and resume cannot resurrect it"
+    ]
+  },
+  "comparison": "Historical A008-0231 failure-name comparison, not a fresh baseline run",
+  "namesNotInPriorRun": [
+    "source transfer preserves raw attribution and unknown time outside semantic payloads"
+  ],
+  "fixedAndRechecked": "Source owner idempotency compared JSON key order; corrected to isDeepStrictEqual; focused source tests subsequently passed.",
+  "lastPassingFocused": {
+    "tests": 13,
+    "pass": 13,
+    "scope": "canonical-memory, source-evidence-owner, memory-usage BEFORE subsequent migration/schema refinements"
+  },
+  "earlierCombinedFocused": {
+    "tests": 29,
+    "pass": 29
+  },
+  "latestBuild": "Failed on missing CanonicalMemoryStore.options; constructor declaration fixed afterwards but NOT rerun. Latest tree unverified.",
+  "liveCalls": 0,
+  "liveCostSEK": 0,
+  "productionCutover": false
+}

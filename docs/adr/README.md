@@ -1,5 +1,9 @@
 # Aktuella arkitekturbeslut
 
+ADR [0067 — Memory target and usage](0067-memory-target-and-usage.md) is Accepted
+for the owner's semantic target and narrowly scoped precedence. It does not
+approve the proposed physical schema or claim implementation. Recorded 2026-12-11.
+
 Senast uppdaterat: 2026-10-01, A008-0207 preflight.
 
 ## Aktiva beslut

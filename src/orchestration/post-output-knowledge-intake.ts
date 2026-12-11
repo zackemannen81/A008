@@ -274,6 +274,7 @@ export interface PostOutputKnowledgeIntakeOptions {
 }
 
 export interface StageDialogueKnowledgeInput {
+  readonly runtimeUsage?: import("../core/memory-usage.js").MemoryUsageSnapshot;
   readonly kind?: "dialogue";
   readonly taskId: RuntimeTaskId;
   readonly message: string;
@@ -340,6 +341,7 @@ export type StagedBatchOrigin =
   | { readonly kind: "source"; readonly utteranceId: string };
 
 export interface StagedKnowledgeBatch {
+  readonly runtimeUsage?: import("../core/memory-usage.js").MemoryUsageSnapshot;
   readonly projectId: ProjectId;
   readonly conversationId: ConversationId;
   readonly taskId: RuntimeTaskId;

@@ -1,5 +1,24 @@
 # Current Status — A008
 
+## A008-0233 — implementation in progress, session-limit checkpoint
+
+Owner approved the schema and autonomous implementation. Candidate canonical storage,
+source ownership and runtime usage code exist, but migration/default-path integration
+and acceptance are incomplete. Ordinary memory persistence remains schema 5.
+Latest tree is unverified after the last compiler fix. [Resume checkpoint](handoffs/A008-0233.md).
+
+
+## A008-0232 — dokumenterad minnesmålbild och schemaförslag (2026-12-11)
+
+[Godkänd målbild](MEMORY_TARGET.md) och [ADR 0067](adr/0067-memory-target-and-usage.md)
+samlar ägarbesluten. [Schemaförslaget](concepts_sandbox/A008-0232_memory-schema-proposal.md)
+är Proposed och inväntar granskning: 18 föreslagna logiska tabeller mot dagens 28,
+inte en uppmätt eller implementerad förenkling. Källänkad gap-analys finns i förslaget;
+bland annat krävs arbete för associativ hämtning av dormant minne och rapporterad
+användning under hela körningen. Schema 5, runtime och användardata är oförändrade.
+Dokumentationspaketet är lokalt på granskningsgrenen; ingen remote-integration påstås.
+[Handoff](handoffs/A008-0232.md).
+
 ## A008-0231 — selective information persistence (2026-12-10; Complete, integrated)
 
 Memory Engine now persists selected records and audit tails at the existing outer

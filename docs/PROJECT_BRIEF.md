@@ -1,5 +1,11 @@
 # Project Brief — A008
 
+Aktuell precisering av minnesmålbilden: [MEMORY_TARGET.md](MEMORY_TARGET.md),
+normativt kapitel till CURRENT_MEMORY_MODEL under PC-LF-03/07/10 och
+[ADR 0067](adr/0067-memory-target-and-usage.md). Den gemensamma långsiktiga
+minnesriktningen upphäver inte dagens projekt-/åtkomstgränser. Föreslaget schema
+är separat granskningsunderlag, inte godkänd implementation.
+
 Status: Approved product direction
 Beslutsdatum: 2026-09-27
 Beslutsägare: Rickard

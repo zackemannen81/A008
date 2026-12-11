@@ -132,7 +132,11 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
     const occurrenceId = `turn:${batch.conversationId}:${batch.taskId}`;
     const at = this.#context.lifecycle.now();
     return atomicKnowledge(this.#context, () =>
-      (batch.reinforcements ?? []).map((entry) => {
+      [...new Map([
+        ...(batch.reinforcements ?? []),
+        ...(batch.runtimeUsage?.entries ?? []).filter(entry => entry.use !== "checked_refuted"),
+      ].filter(entry => !batch.runtimeUsage?.entries.some(report => report.evidenceId === entry.evidenceId && report.use === "checked_refuted"))
+        .map(entry => [entry.evidenceId, entry])).values()].map((entry) => {
         operation.signal?.throwIfAborted();
         if (this.#context.lifecycle.get(entry.evidenceId) === undefined) {
           return {
@@ -375,6 +379,7 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
               .find((c) => c.id === selected.id);
       const resolved =
         selected !== undefined &&
+        !input.batch.runtimeUsage?.entries.some(entry => entry.evidenceId === selected.id && entry.use === "checked_refuted") &&
         currentTarget !== undefined &&
         JSON.stringify(selected) === JSON.stringify(currentTarget) &&
         this.#context.lifecycle.get(selected.id)?.evidenceKind === "claim";
