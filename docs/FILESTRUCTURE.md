@@ -1,5 +1,12 @@
 # File Structure
 
+Memory design ownership (A008-0232):
+
+- [MEMORY_TARGET.md](MEMORY_TARGET.md): current approved semantic target, owned chapter of CURRENT_MEMORY_MODEL.
+- [ADR 0067](adr/0067-memory-target-and-usage.md): bounded decision precedence, no physical-schema approval.
+- [Schema proposal](concepts_sandbox/A008-0232_memory-schema-proposal.md): Proposed review package; no executable migration.
+- [Charter](tasks/A008-0232_memory-target-and-schema-review.md), [archive](finished/A008-0232_memory-target-and-schema-review.md), [handoff](handoffs/A008-0232.md): documentation task records.
+
 A008-0231 persistence slice: `src/memory/knowledge/sqlite-selection.ts` selects
 existing domain records; `sqlite-context.ts` stages outer transactions and
 `sqlite-rows.ts` writes/coalesces deltas. Selective owner views are beside their

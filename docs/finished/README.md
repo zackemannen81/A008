@@ -1,5 +1,7 @@
 # Finished Tasks
 
+Latest documentation archive: [A008-0232](A008-0232_memory-target-and-schema-review.md) — Complete locally; no runtime implementation or remote integration.
+
 Discoverability: naming convention `A008-NNNN_task-slug.md`.
 
 Latest implementation archive: [A008-0231_information-persistence-redesign.md](A008-0231_information-persistence-redesign.md) — Complete; selective local writes preserve semantic/model contracts. Evidence and source-rollback limits are recorded.

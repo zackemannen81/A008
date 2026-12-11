@@ -1,5 +1,7 @@
 # Task Charters
 
+Latest documentation completion: [A008-0232](A008-0232_memory-target-and-schema-review.md) — Complete locally; approved memory target and Proposed schema awaiting owner review.
+
 Current completion: [A008-0231](A008-0231_information-persistence-redesign.md) — Complete;
 selective knowledge persistence under ADR 0066. [Archive](../finished/A008-0231_information-persistence-redesign.md),
 [handoff](../handoffs/A008-0231.md), [evidence](../evidence/A008-0231/README.md).

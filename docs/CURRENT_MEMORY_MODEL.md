@@ -1,5 +1,20 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### Aktuell målbild — 2026-12-11
+
+[MEMORY_TARGET.md](MEMORY_TARGET.md) är det normativa kapitlet för ägarens
+senast godkända minnesmålbild (M01–M14). [ADR 0067](adr/0067-memory-target-and-usage.md)
+preciserar företrädet vid motsägelser: historik kan innehålla rättade felaktigheter,
+olösta konflikter får inte döljas av ett enda HEAD, relevant dormant minne kan
+hittas direkt eller associativt och användning kan ske under hela körningen.
+Återaktivering beror på styrka/tröskel; en träff eller exponering är inte användning.
+Äldre förenklade exempel nedan ska läsas med dessa preciseringar.
+
+[Schemaförslaget](concepts_sandbox/A008-0232_memory-schema-proposal.md) är Proposed
+och inväntar ägargranskning. Målbild är inte implementerat beteende; schema 5 och
+nuvarande runtime är oförändrade. Funktionskrav här innebär inte att dagens
+fysiska tabellrepresentation måste bevaras i en framtida godkänd implementation.
+
 ### Persistence boundary (ADR 0066, A008-0231, 2026-12-10)
 
 Selective persistence changes physical work, not the information model below.

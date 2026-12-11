@@ -1,5 +1,7 @@
 # Integration Handoffs
 
+Latest design handoff: [A008-0232](A008-0232.md) — Complete locally; memory target recorded, schema Proposed for owner review.
+
 Discoverability: naming convention `A008-NNNN.md`.
 Member state: required. Every member declares a `Status:` line.
 
