@@ -1,5 +1,14 @@
 # File Structure
 
+A008-0238 — [Super Observer and SDEA inspection](adr/0071-sdea-observation.md)
+
+- `gui/public/super-observer.html` is the canonical standalone and embedded viewer.
+- `gui/test/super-observer.test.mjs` tests the embedded parser and file indexing.
+- `gui/src/memory/runtime-observer.tsx` follows a selected durable conversation.
+- `src/platform/sdea-observer.ts` owns the shared working path and read-only view.
+- `src/gui-host/platform-v3-http.ts` serves the GUI route described in
+  `packages/protocol/src/gui-durable.ts`.
+
 A008-0237 — [SDEA v1](adr/0070-sdea-v1.md) on the isolated branch
 
 - `src/core/sdea-results.ts` interprets native and nested tool receipts,

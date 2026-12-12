@@ -1,5 +1,13 @@
 # Current Status — A008
 
+## A008-0238 — Super Observer and runtime inspection, 2026-12-13
+
+Memory now separates the persistent inventory, task snapshots and local trace
+review. Runtime follows the latest saved SDEA task in the selected durable
+conversation every two seconds while visible. Super Observer accepts local
+JSON lines and has a standalone version. No model or database migration is
+needed. [Decision](adr/0071-sdea-observation.md) · [Verification](handoffs/A008-0238.md)
+
 ## A008-0237 — SDEA v1 local candidate, 2026-12-12
 
 On `codex/sdea-v1`, new SDEA tool rounds produce per-call outcomes, selective

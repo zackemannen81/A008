@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { inspectWorkingMemory,projectWorkingPath } from "../src/platform/sdea-observer.js";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -1456,6 +1457,7 @@ test("SDEA v1 carries a grounded renewal lesson into a fresh conversation throug
     classify: () => ({ type: "new" }),
   });
   const rt = createLocalMemoryRuntime({
+    workingDatabase:projectWorkingPath(fixture.sqlitePath,fixture.env.A008_PROJECT_ID!),
     env: fixture.env,
     surface: "test",
     createTransport: () => ({
@@ -1534,9 +1536,8 @@ test("SDEA v1 carries a grounded renewal lesson into a fresh conversation throug
     }),
   });
   try {
-    const first = await rt
-      .openSession()
-      .turn("Review the Vega renewal terms.", {
+    const chat=rt.openSession();
+    const first = await chat.turn("Review the Vega renewal terms.", {
         tools: {
           maximumCalls: 2,
           definitions: [
@@ -1563,9 +1564,33 @@ test("SDEA v1 carries a grounded renewal lesson into a fresh conversation throug
       });
     assert.equal(first.postOutput.status, "completed");
     assert.equal(analyses, 1);
-    const second = await rt
-      .openSession()
-      .turn("How should we forecast Vega renewal costs?");
+    const inspect = (conversation: string, opts = {}) =>
+      inspectWorkingMemory(fixture.sqlitePath, rt.projectId, conversation, opts);
+    const before = readFileSync(rt.workingDatabase);
+    const snap = inspect(chat.conversationId);
+    assert.ok(snap.state === "snapshot");
+    assert.equal(snap.revision, 2);
+    assert.equal(snap.outcomes[0]?.expectedOutcome, "Find the adjustment clause");
+    assert.equal(snap.outcomes[0]?.interpretation?.scope, "project");
+    assert.equal(snap.outcomes[0]?.interpretation?.quote, quote);
+    assert.equal(snap.outcomes[0]?.source, "round-1");
+    assert.deepEqual(snap.rounds, [1]);
+    assert.ok(!JSON.stringify(snap).includes("raw-only ".repeat(100)));
+    const start = inspect(chat.conversationId, { task: snap.task, revision: 1 });
+    assert.ok(
+      start.state === "snapshot" && !start.notes.length && !start.outcomes.length,
+    );
+    assert.deepEqual(readFileSync(rt.workingDatabase), before);
+    const next = rt.openSession();
+    const second = await next.turn("How should we forecast Vega renewal costs?");
+    const recalled = inspect(next.conversationId);
+    assert.ok(
+      recalled.state === "snapshot" &&
+        recalled.recalled.some((item) => item.text.includes(lesson)),
+    );
+    assert.deepEqual(inspect(next.conversationId, { task: snap.task }), {
+      state: "empty",
+    });
     assert.ok(second.memory.evidence.selectedKnowledgeIds.length > 0);
     assert.equal(dispatches, 1);
     assert.equal(extracts, 1);

@@ -23,7 +23,12 @@ export function isFocusSubdued(
   connected: ReadonlySet<string>,
   nodeId: string,
 ) {
-  return focused && selected !== undefined && nodeId !== selected && !connected.has(nodeId);
+  return (
+    focused &&
+    selected !== undefined &&
+    nodeId !== selected &&
+    !connected.has(nodeId)
+  );
 }
 
 export function MemoryGraph({
@@ -52,23 +57,28 @@ export function MemoryGraph({
     () => degreeMap(graph.nodes, graph.edges),
     [graph.nodes, graph.edges],
   );
-  const parallelEdges = useMemo(() => parallelEdgeCounts(graph.edges), [graph.edges]);
+  const parallelEdges = useMemo(
+    () => parallelEdgeCounts(graph.edges),
+    [graph.edges],
+  );
   const connected = new Set(
     graph.edges
       .filter((edge) => edge.from === selected || edge.to === selected)
       .flatMap((edge) => [edge.from, edge.to]),
   );
   const focused = focusMode && selected !== undefined;
-  const visible = (_nodeId: string) => true;
+
   const priority = [
     selected,
     hovered,
     ...(selected ? [...connected] : []),
     layout.hubId,
     ...layout.clusters.slice(0, 10).map((cluster) => cluster.leadId),
-  ].filter((value): value is string => value !== undefined && visible(value));
-  const labels = layoutLabels(layout, graph.nodes, priority);
-  const visiblePoints = layout.points.filter((point) => visible(point.id));
+  ].filter((value): value is string => value !== undefined);
+  const inFocus = (id: string) =>
+    !isFocusSubdued(focused, selected, connected, id);
+  const labels = layoutLabels(layout, graph.nodes, priority.filter(inFocus));
+  const visiblePoints = layout.points.filter((p) => inFocus(p.id));
   const left = Math.min(
     ...visiblePoints.map((p) => p.x - 40),
     ...labels.map((l) => l.x - 12),
@@ -87,7 +97,7 @@ export function MemoryGraph({
   );
   const frame =
     focused && visiblePoints.length
-      ? `${left - 25} ${top - 25} ${right - left + 50} ${bottom - top + 50}`
+      ? `${left - 58} ${top - 58} ${right - left + 116} ${bottom - top + 116}`
       : `0 0 ${layout.width} ${layout.height}`;
   const hub = layout.hubId ? points.get(layout.hubId) : undefined;
   const active = graph.nodes.find((node) => node.id === (hovered ?? selected));
@@ -103,6 +113,7 @@ export function MemoryGraph({
       <div className="memory-section-heading memory-map-heading">
         <div>
           <h2>Stored connections</h2>
+          {focused && <span>Focused · {visiblePoints.length} records</span>}
           <p className="memory-muted">
             {graph.nodes.length} / {graph.totalNodes} records ·{" "}
             {graph.edges.length} / {graph.totalEdges} links
@@ -185,8 +196,16 @@ export function MemoryGraph({
           >
             <defs>
               <radialGradient id={`${id}-glow`}>
-                <stop offset="0%" stopColor="var(--a008-viz-identity)" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="var(--a008-viz-identity)" stopOpacity="0" />
+                <stop
+                  offset="0%"
+                  stopColor="var(--a008-viz-identity)"
+                  stopOpacity="0.28"
+                />
+                <stop
+                  offset="100%"
+                  stopColor="var(--a008-viz-identity)"
+                  stopOpacity="0"
+                />
               </radialGradient>
               <marker
                 id={`${id}-arrow`}
@@ -218,13 +237,13 @@ export function MemoryGraph({
                       y={cluster.y - cluster.radius + 43}
                       className="memory-cluster-count"
                     >
-                      {cluster.count} records
+                      {cluster.count} {cluster.count === 1 ? "node" : "nodes"}
                     </text>
                   </g>
                 ))
               : null}
 
-            {hub && visible(hub.id) ? (
+            {hub ? (
               <circle
                 cx={hub.x}
                 cy={hub.y}
@@ -248,7 +267,11 @@ export function MemoryGraph({
                 <g
                   key={JSON.stringify(edge)}
                   className={`memory-edge${highlighted ? " selected" : ""}${subdued ? " subdued" : ""}${parallelCount > 1 ? " parallel" : ""}`}
-                  style={{ "--memory-edge-weight": Math.min(parallelCount, 4) } as CSSProperties}
+                  style={
+                    {
+                      "--memory-edge-weight": Math.min(parallelCount, 4),
+                    } as CSSProperties
+                  }
                 >
                   <path d={edgePath(a, b)} markerEnd={`url(#${id}-arrow)`} />
                   {highlighted ? (
@@ -260,58 +283,53 @@ export function MemoryGraph({
                 </g>
               );
             })}
-            {graph.nodes
-              .filter((node) => visible(node.id))
-              .map((node) => {
-                const point = points.get(node.id)!;
-                const isHub = node.id === layout.hubId,
-                  isSelected = node.id === selected;
-                const dimmed = isFocusSubdued(
-                  focused,
-                  selected,
-                  connected,
-                  node.id,
-                );
-                return (
-                  <g
-                    key={node.id}
-                    data-record-id={node.id}
-                    className={`memory-node memory-kind-${node.kind}${isHub ? " hub" : ""}${isSelected ? " selected" : ""}${dimmed ? " dimmed" : ""}${node.activation === "dormant" ? " dormant" : ""}`}
-                    transform={`translate(${point.x} ${point.y})`}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Inspect ${node.kind}: ${node.label}`}
-                    aria-pressed={isSelected}
-                    onClick={() => onSelect(node)}
-                    onMouseEnter={() => setHovered(node.id)}
-                    onMouseLeave={() => setHovered(undefined)}
-                    onFocus={() => setHovered(node.id)}
-                    onBlur={() => setHovered(undefined)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        onSelect(node);
-                      }
-                    }}
-                  >
-                    <title>{node.label}</title>
-                    <NodeShape kind={node.kind} size={isHub ? 23 : 16} />
-                    <circle className="memory-node-hit" r="20" />
-                    <circle className="memory-node-ring" r={isHub ? 23 : 16} />
-                    <circle
-                      className="memory-node-dot"
-                      r={
-                        isHub
-                          ? 16
-                          : Math.min(
-                              11,
-                              7 + Math.sqrt(degree.get(node.id) ?? 0),
-                            )
-                      }
-                    />
-                  </g>
-                );
-              })}
+            {graph.nodes.map((node) => {
+              const point = points.get(node.id)!;
+              const isHub = node.id === layout.hubId,
+                isSelected = node.id === selected;
+              const dimmed = isFocusSubdued(
+                focused,
+                selected,
+                connected,
+                node.id,
+              );
+              return (
+                <g
+                  key={node.id}
+                  data-record-id={node.id}
+                  className={`memory-node memory-kind-${node.kind}${isHub ? " hub" : ""}${isSelected ? " selected" : ""}${dimmed ? " dimmed" : ""}${node.activation === "dormant" ? " dormant" : ""}`}
+                  transform={`translate(${point.x} ${point.y})`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Inspect ${node.kind}: ${node.label}`}
+                  aria-pressed={isSelected}
+                  onClick={() => onSelect(node)}
+                  onMouseEnter={() => setHovered(node.id)}
+                  onMouseLeave={() => setHovered(undefined)}
+                  onFocus={() => setHovered(node.id)}
+                  onBlur={() => setHovered(undefined)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onSelect(node);
+                    }
+                  }}
+                >
+                  <title>{node.label}</title>
+                  <NodeShape kind={node.kind} size={isHub ? 23 : 16} />
+                  <circle className="memory-node-hit" r="20" />
+                  <circle className="memory-node-ring" r={isHub ? 23 : 16} />
+                  <circle
+                    className="memory-node-dot"
+                    r={
+                      isHub
+                        ? 16
+                        : Math.min(11, 7 + Math.sqrt(degree.get(node.id) ?? 0))
+                    }
+                  />
+                </g>
+              );
+            })}
             <g className="memory-node-labels" aria-hidden="true">
               {labels.map((label) => (
                 <g
@@ -350,8 +368,8 @@ export function MemoryGraph({
       <p className="memory-muted memory-graph-note">
         Grouped by primary domain; distance does not measure similarity. Node
         size reflects displayed link count. Arrows represent stored direction;
-        thicker arrows mean parallel displayed stored links, not evidence strength.
-        Viewing does not reinforce memory.
+        thicker arrows mean parallel displayed stored links, not evidence
+        strength. Viewing does not reinforce memory.
         {graph.nodes.length > 0 && !graph.edges.length
           ? " No stored links connect the displayed records."
           : ""}

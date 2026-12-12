@@ -33,6 +33,7 @@ remain applicable. Accepted 2026-12-10 under A008-0230; runtime delivery is A008
 | [0068 — Runtime information continuity](0068-runtime-information-continuity.md) | Accepted for local candidate | Complete decision evidence within existing request ceiling; comparison pending. |
 | [0069 — SDEA execution and working memory](0069-sdea-execution.md) | Accepted for isolated branch | Separate working database, evidence-backed execution and self-contained projections. |
 | [0070 — SDEA v1](0070-sdea-v1.md) | Accepted on codex/sdea-v1 | Per-call interpretation, selective projection, scoped lessons and observation. |
+| [0071 — Local SDEA observation](0071-sdea-observation.md) | Accepted on codex/sdea-v1 | Separata skrivskyddade vyer för långtidsminne, sparat arbetsminne och lokala loggar. |
 
 Detta är hela den aktiva ADR-mängden. Numreringen fortsätter för att historiska
 ID:n ska förbli entydiga; den börjar inte om på 0001.

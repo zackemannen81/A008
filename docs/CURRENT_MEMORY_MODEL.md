@@ -1,5 +1,16 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### Observation i Memory, A008-0238, 2026-12-13
+
+Lagrade poster, en sparad SDEA-revision och ett faktiskt modellkuvert kan
+innehålla olika uppgifter. Runtime visar uppgiftens anteckningar, utfall,
+tolkningar och senaste hämtning vid den valda revisionen. Rapporterad
+användning kopplas till både kunskap och evidens i revisionen. Den ger
+ingen garanti för senare förstärkning. Projekttillämpning på en observation
+betyder att den kan prövas vid avslut. Äldre observationer behöver fortfarande
+kontrolleras mot källan. Läsning i vyerna påverkar varken styrka eller recall.
+Se [ADR 0071](adr/0071-sdea-observation.md).
+
 ### SDEA v1, A008-0237, 2026-12-12
 
 På `codex/sdea-v1` gäller [ADR 0070](adr/0070-sdea-v1.md) och

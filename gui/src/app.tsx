@@ -684,6 +684,8 @@ export function App() {
       </main>
       <main className="a008-memory-main" hidden={page !== "memory"}>
         <MemoryPage
+          key={selectedProjectId ?? session.details?.runtime.projectId}
+          conversationId={session.sessionId}
           active={page === "memory"}
           projectId={
             session.durable?.getSelectedProjectId() ??

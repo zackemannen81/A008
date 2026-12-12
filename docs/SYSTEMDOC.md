@@ -1,5 +1,58 @@
 # System Document — aktuell implementation
 
+## A008-0238 — Memory and Super Observer, 2026-12-13
+
+**Memory → Runtime** reads the latest saved task of the selected durable chat.
+It refreshes after two seconds while visible. Pause holds the view. Previous,
+Next and a round link pin a task and revision. Follow latest returns to the
+latest task. A result from round N is recorded at revision N+1. Rejections are
+counted through the selected revision. Task status and unconfirmed effects
+refer to the current task record, even on an earlier revision. A running
+record may outlive its process.
+
+The GUI-only GET route `/v1/chat/v3/conversations/{conversationId}/observer`
+uses the existing GUI authorization and resolves the conversation before
+opening the project file read-only. Optional `task` is the SDEA run UUID.
+`revision` requires that task. `known` carries a previously returned version.
+The result is empty, unchanged or a snapshot and cannot be cached. No file
+is initialized and no tools are called by this read. The query checks both
+project and conversation on the task key and Base.
+
+Previews include up to 100 task notes, the last 100 retained source references,
+32 results of the selected round and 60 items from the last retrieval batch.
+Text is shortened. Native groups over 2 MiB are omitted and marked limited.
+The ordinary revision checksum is checked for groups within the size bound.
+The reader does not replay the full journal or recompute derived freshness.
+Use the trace for model-visible history, historical markers and exact
+projection. The usage badges describe the revision ledger, which may precede
+the final answer. A project-scoped interpretation is separate from an explicit
+note or an accepted long-term record.
+
+**Overview**, **Relationship map** and **Knowledge manager** reflect stored
+knowledge. Domain grouping uses the primary effective domain when available.
+The inspector distinguishes inherited labels, activation, stored and evaluated
+strength, threshold, severity, pinning and decay when present. A truncated
+detail may lack structured fields. Focus frames the selected node and its
+displayed neighbours. A manager selection can open the map if included in the
+bounded graph. Visual proximity never creates a connection.
+
+**Memory → Super Observer** imports a local JSON lines trace in a sandboxed
+frame. The same file in `gui/public/super-observer.html` runs offline with
+no server. Open standalone and use the file picker in a browser supporting
+file handles to watch updates every three seconds. Drop and standard file
+input load snapshots. Indexing uses byte offsets and checks the start and
+previous boundary on growth. Reopen after editing the middle of a file.
+
+Revisions show sizes from safe events or derive them from raw internal
+requests. Changes compares the preceding lower revision, including note
+changes when the previous event is at most 4 MiB and both payloads exist.
+Native tail, schemas and HTTP bytes have separate meanings. Usage is summed
+only where captured. HTTP replies are matched by call ID. Turns without a
+usable trace association fall back to file order, so concurrent uncorrelated
+events remain ambiguous. The viewer previews up to 200,000 JSON characters.
+Copy JSON includes the entire selection. Handle raw logs and exports as
+private data. The older extension script remains for earlier viewer formats.
+
 ## A008-0237 — SDEA v1 on codex/sdea-v1, 2026-12-12
 
 This section takes precedence over A008-0235/0236 on this branch for new
