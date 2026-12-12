@@ -20,8 +20,10 @@ provider acceptance and sharing policy are separate decisions.
    conflict, relationships, reinforcement and decay stay with that engine.
 3. Derive observations from receipts. Accept semantic notes via the ordinary
    execution model's evidence-bound update tool. This avoids an additional model
-   request on every round. A bad proposal stops that attempt and leaves the
-   accepted revision intact. Preserve evidence for a subsequent authorized attempt.
+   request on every round. Under the owner-approved A008-0236 refinement,
+   each note states its own task or project scope. Return input errors as
+   repairable tool results. The receipt advances the round without applying
+   the rejected proposal. Preserve active evidence and current authority.
 4. Project readable facts, relevant history, sources and exact active results.
    Local evidence names are paired with content. Position handles select only
    among items supplied in the same request. Retain the last native group for
