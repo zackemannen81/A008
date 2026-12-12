@@ -1,4 +1,5 @@
 import { performance } from "node:perf_hooks";
+import { SdeaStore } from "../core/sdea-store.js";
 import { ChatSession } from "../core/chat-session.js";
 import { Utf8ByteChatMessageMeasurer } from "../core/chat-invocation.js";
 import type { ChatDelta, ChatRequest, ChatTransport } from "../core/types.js";
@@ -122,6 +123,7 @@ function operationEnvelope(request: ChatRequest):
   return undefined;
 }
 
+const working = new SdeaStore(":memory:");
 const repository = new SqliteMemoryRepository({
   filename: ":memory:",
   projectId: PROJECT,
@@ -202,11 +204,12 @@ try {
             "analyzer must receive the original first message and final answer",
           );
           const baseline = envelope.input.retrievedContext as
-            | { readonly items?: readonly { readonly id?: unknown }[] }
+            | { readonly items?: readonly { readonly label?: unknown }[] }
             | undefined;
           assertProof(
-            baseline?.items?.[0]?.id === KNOWLEDGE_ID,
-            "analyzer must receive the exact retrieved knowledge identity",
+            baseline?.items?.[0]?.label === BASELINE_PROPOSITION &&
+              !JSON.stringify(baseline).includes(KNOWLEDGE_ID),
+            "analyzer must receive the baseline in plain text without the storage key",
           );
           const reasoning = "BENCH_PRIVATE_ANALYZER_REASONING";
           semanticReasoning.push(reasoning);
@@ -284,6 +287,7 @@ try {
   };
 
   const chat = new MemoryAwareChatSession({
+    sdeaStore: working,
     chat: new ChatSession({
       model: "benchmark/shared-fake-provider",
       transport: sharedTransport,
@@ -305,7 +309,8 @@ try {
     transport: sharedTransport,
     model: "benchmark/shared-fake-provider",
     budget: {
-      maximum: 16_384,
+      // The current extractor contract alone approaches 16 KiB. Fixture only.
+      maximum: 32_768,
       measurer: new Utf8ByteChatMessageMeasurer(),
     },
     generation: {
@@ -362,6 +367,9 @@ try {
 
   const beforeCommit = await memory.getKnowledge(KNOWLEDGE_ID);
   assertProof(beforeCommit !== undefined, "baseline knowledge must exist");
+  if (!first.sdea?.finish(first.completion.message.content))
+    throw Error("Expected an eligible SDEA close");
+  working.claim(first.sdea.run);
   const commit = await postOutput.process({
     taskId: TASK,
     message: FIRST_MESSAGE,
@@ -373,13 +381,17 @@ try {
     commit.status === "completed",
     "post-output commit must complete",
   );
+  working.settle(first.sdea.run, true);
   const afterCommit = await memory.getKnowledge(KNOWLEDGE_ID);
   assertProof(afterCommit !== undefined, "extended knowledge must exist");
 
   const startedSecond = performance.now();
   const second = await chat.send(
     {
-      taskId: TASK,
+      taskId: parseRuntimeId(
+        "A008_v1_task_40000000-0000-4000-8000-000000000005",
+        "task",
+      ),
       message: SECOND_MESSAGE,
       applicabilityScopes: ["runtime"],
     },
@@ -492,14 +504,17 @@ try {
   assertProof(
     !semanticRequestSerialized.includes("BENCH_PRIVATE_CHAT_REASONING") &&
       !semanticRequestSerialized.includes("A008_v1_") &&
-      semanticRequestSerialized.includes(KNOWLEDGE_ID),
-    "semantic requests must exclude reasoning/runtime IDs while preserving retrieved knowledge identity",
+      !semanticRequestSerialized.includes(KNOWLEDGE_ID) &&
+      semanticRequestSerialized.includes(BASELINE_PROPOSITION),
+    "semantic requests must exclude reasoning/runtime IDs while preserving the retrieved assertion",
   );
   assertProof(
     runtimeControlValues.every(
       (value) => !userChatSerialized.includes(value),
     ) &&
-      userChatSerialized.includes(KNOWLEDGE_ID) &&
+      !userChatSerialized.includes(KNOWLEDGE_ID) &&
+      userChatSerialized.includes(BASELINE_PROPOSITION) &&
+      secondChatSerialized.includes(EXTENDED_PROPOSITION) &&
       !userChatSerialized.includes("candidate_1") &&
       !userChatSerialized.includes("knowledge_analysis") &&
       !userChatSerialized.includes("relation_classification"),
@@ -566,5 +581,6 @@ try {
     )}\n`,
   );
 } finally {
+  working.close();
   repository.close();
 }

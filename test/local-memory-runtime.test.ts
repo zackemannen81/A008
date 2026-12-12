@@ -170,8 +170,14 @@ test("trusted conversation seed reaches the next turn without workspace persiste
   const fixture = isolatedMemoryEnv();
   const transport = memoryAwareFakeTransport({
     chat: (request) => {
-      assert.match(request.messages[0]!.content, /Seeded question/);
-      assert.match(request.messages[0]!.content, /Seeded answer/);
+      assert.deepEqual(request.messages[1], {
+        role: "user",
+        content: "Seeded question.",
+      });
+      assert.deepEqual(request.messages[2], {
+        role: "assistant",
+        content: "Seeded answer.",
+      });
       assert.match(request.messages.at(-1)?.content ?? "", /New question\./u);
       return { content: "New answer." };
     },
@@ -227,7 +233,9 @@ test("seeded conversations remain isolated", async () => {
   const fixture = isolatedMemoryEnv();
   const transport = memoryAwareFakeTransport({
     chat: (request) => ({
-      content: request.messages.some((message) => message.content.includes("Seed B"))
+      content: request.messages.some((message) =>
+        message.content.includes("Seed B"),
+      )
         ? "Answer B"
         : "Answer A",
     }),
@@ -244,25 +252,31 @@ test("seeded conversations remain isolated", async () => {
       conversationSeed: {
         conversationId:
           "A008_v1_conversation_00000000-0000-4000-8000-000000000165",
-        messages: [{ role: "user", content: "Seed A" }],
+        messages: [
+          { role: "user", content: "Seed A" },
+          { role: "assistant", content: "Initial A" },
+        ],
       },
     });
     const b = runtime.openSession({
       conversationSeed: {
         conversationId:
           "A008_v1_conversation_00000000-0000-4000-8000-000000000166",
-        messages: [{ role: "user", content: "Seed B" }],
+        messages: [
+          { role: "user", content: "Seed B" },
+          { role: "assistant", content: "Initial B" },
+        ],
       },
     });
     await a.turn("Question A");
     await b.turn("Question B");
     assert.deepEqual(
       a.messages.map((message) => message.content),
-      ["Seed A", "Question A", "Answer A"],
+      ["Seed A", "Initial A", "Question A", "Answer A"],
     );
     assert.deepEqual(
       b.messages.map((message) => message.content),
-      ["Seed B", "Question B", "Answer B"],
+      ["Seed B", "Initial B", "Question B", "Answer B"],
     );
   } finally {
     runtime.close();
@@ -418,7 +432,7 @@ test("two-turn runtime commits an explicit user assertion and rereads it", async
     assert.equal(
       chatRequests[1]?.messages.filter((message) => message.role !== "system")
         .length,
-      1,
+      3,
     );
   } finally {
     runtime.close();
@@ -1349,5 +1363,63 @@ test("A007 shared-memory protocol writes, recalls and survives SQLite restart wi
   } finally {
     restarted.close();
     rmSync(isolated.directory, { recursive: true, force: true });
+  }
+});
+
+test("SDEA retries only a failed memory close after reopening the dedicated store", async () => {
+  const fixture = isolatedMemoryEnv();
+  let fail = true;
+  const transport = memoryAwareFakeTransport({
+    chat: () => ({ content: "Vega was checked." }),
+    analyze: () => {
+      if (fail) throw Error("offline");
+      return [];
+    },
+  });
+  const open = () =>
+    createLocalMemoryRuntime({
+      env: fixture.env,
+      surface: "test",
+      createTransport: () => transport,
+    });
+  let runtime = open();
+  try {
+    const session = runtime.openSession();
+    const result = await session.turn("Check Vega");
+    assert.equal(result.postOutput.status, "staging_failed");
+    assert.notEqual(runtime.workingDatabase, runtime.sqlitePath);
+    const original = runtime.workingDatabase;
+    runtime.close();
+    fail = false;
+    runtime = open();
+    assert.equal(runtime.workingDatabase, original);
+    const retry = () =>
+      runtime.retrySdeaMemory(
+        session.conversationId,
+        result.taskId,
+        session.model,
+      );
+    assert.equal((await retry()).status, "completed");
+    await assert.rejects(retry(), /No retryable/);
+    assert.equal(
+      transport.requests.filter((r) => !semanticOperation(r)).length,
+      1,
+    );
+    const db = new Database(original, { readonly: true });
+    try {
+      assert.equal(
+        db.prepare("SELECT status FROM task").pluck().get(),
+        "committed",
+      );
+      assert.equal(
+        db.prepare("SELECT count(*) FROM revision").pluck().get(),
+        1,
+      );
+    } finally {
+      db.close();
+    }
+  } finally {
+    runtime.close();
+    rmSync(fixture.directory, { recursive: true, force: true });
   }
 });

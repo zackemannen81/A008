@@ -78,6 +78,7 @@ export interface ChatTools {
     /** Stateful, self-contained run working document. */
     readonly workflowEnabled?: boolean;
     readonly stateDrivenEnabled?: boolean;
+    readonly preselected?: boolean;
   };
   readonly definitions: readonly ChatToolDefinition[];
   readonly maximumCalls: number;

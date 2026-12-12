@@ -123,9 +123,9 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
     let workspaceBaseCommit: string | undefined;
     let databasePath = "";
     let stopProcess: (() => Promise<unknown>) | undefined;
-    const runtimeIds = new Set<string>();
+
     const mainRequestBytes: number[] = [];
-    const executionStates: { objective: string; current_phase: string; completed_steps: string[]; locked_decisions: { decision: string; value: string }[] }[] = [];
+    const executionStates: { revision: number; current_phase: string; locked_decisions: { decision: string; value: string }[] }[] = [];
     const executedIds = new Set<string>();
     const provider = await startSessionControlProvider(async payload => {
       const selection = fixtureToolSelection(payload, ["read_file"]);
@@ -136,44 +136,23 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
         const parsed = JSON.parse(last?.content ?? "{}");
         if (Array.isArray(parsed.interactions) && parsed.schema) reduction = parsed;
       } catch { /* normal provider context */ }
-      if (reduction) {
-        runtimeIds.add(reduction.runId);
-        const refs = [...new Set([...(reduction.previous?.verifiedFacts.flatMap(fact => fact.sourceRefs) ?? []), ...reduction.interactions.map(interaction => interaction.id)])];
-        return { role: "assistant", content: JSON.stringify({ version: RUN_CONTINUATION_STATE_VERSION, runId: reduction.runId, verifiedFacts: [{ id: "file", statement: "The evidence file was read successfully.", sourceRefs: refs }], hypotheses: [], completedActions: [{ id: "read-action", statement: "Completed fixture file read", sourceRefs: refs }] }) };
-      }
+      assert.equal(reduction,undefined,"SDEA must not request reduction");
       if (!Array.isArray(payload.tools)) return { role: "assistant", content: "{}" };
       mainRequestBytes.push(Buffer.byteLength(JSON.stringify(payload)));
-      const operationalMessage = payload.messages.find((m: { content?: string }) => m.content?.startsWith("CURRENT OPERATIONAL STATE"));
-      if (operationalMessage) {
-        const operational = JSON.parse(operationalMessage.content.slice(operationalMessage.content.indexOf("\n") + 1));
-        for (const observation of operational.observations) runtimeIds.add(observation.sourceRef.slice(0, observation.sourceRef.lastIndexOf(":")));
-      }
-      const systemContext = payload.messages.find((message: { role: string }) => message.role === "system")?.content;
-      assert.equal(typeof systemContext, "string", "execution state is delivered through the system context");
-      if (!String(systemContext).includes("DO NOT RE-EVALUATE"))
-        throw new Error(`No execution projection in provider request: ${JSON.stringify({ tools: payload.tools, messages: payload.messages.map((message: { role: string; content?: unknown }) => ({ role: message.role, content: String(message.content).slice(0, 250) })) })}`);
-      const jsonStart = String(systemContext).indexOf('{"objective":');
-      assert.notEqual(jsonStart, -1, "provider request includes a structured execution-state projection");
-      let state: typeof executionStates[number] | undefined;
-      for (let end = jsonStart + 1; end <= String(systemContext).length; end += 1) {
-        if (String(systemContext)[end - 1] !== "}") continue;
-        try {
-          state = JSON.parse(String(systemContext).slice(jsonStart, end)) as typeof executionStates[number];
-          break;
-        } catch { /* Keep scanning until the complete state object closes. */ }
-      }
-      assert.ok(state, "execution state is complete JSON in the provider request");
-      assert.match(String(systemContext), /DO NOT RE-EVALUATE/);
-      assert.equal(state.objective, "Read the evidence file through the complete test sequence.");
-      assert.equal(state.current_phase, crashed ? "recovery" : "implementation");
-      if (crashed) assert.ok(state.completed_steps.length > 0, "checkpointed execution steps survive process recovery");
-      assert.deepEqual(state.locked_decisions, [
-        { decision: "workspace_id", value: workspaceId },
+      const system = payload.messages.find((m:{role:string})=>m.role==="system").content;
+      const envelope = JSON.parse(payload.messages.findLast((m:{role:string})=>m.role==="user").content);
+      assert.equal(envelope.message,"Read the evidence file through the complete test sequence.");
+      assert.ok(Number.isInteger(envelope.workingState.revision));
+      const constraints = JSON.parse(system.split("Runtime constraints and locked decisions: ").at(-1).split("\n")[0]);
+      assert.equal(constraints.current_phase, crashed ? "recovery" : "implementation");
+      assert.deepEqual(constraints.locked_decisions, [
         { decision: "workspace_strategy", value: `${workspaceMode}: ${workspacePath}` },
         ...(workspaceBranch ? [{ decision: "workspace_branch", value: workspaceBranch }] : []),
         ...(workspaceBaseCommit ? [{ decision: "workspace_base_commit", value: workspaceBaseCommit }] : []),
-      ], "locks must match coordinator-verified workspace identity and metadata across IPC and recovery");
-      executionStates.push(state);
+      ]);
+      assert.ok(!system.includes('"decision":"workspace_id"'));
+      if(crashed)assert.ok(envelope.workingState.revision>crashAfter);
+      executionStates.push({...constraints, revision:envelope.workingState.revision});
       const tail = payload.messages.filter((message: { role: string }) => message.role === "tool");
       assert.ok(tail.length <= 2, "compaction keeps one recent raw round after the initial two");
       const latestRead = tail.filter((message: { tool_call_id: string }) => message.tool_call_id.startsWith("read-")).at(-1);
@@ -195,7 +174,7 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
       }
       if (completed === 60 && !recalledEvidence) {
         recalledEvidence = true;
-        return { role: "assistant", content: "", tool_calls: [{ id: "evidence-after-restart", type: "function", function: { name: "a008_read_evidence", arguments: JSON.stringify({ sourceRef: [...runtimeIds][0] + ":2", offset: 0 }) } }] };
+        return { role: "assistant", content: "", tool_calls: [{ id: "evidence-after-restart", type: "function", function: { name: "a008_read_evidence", arguments: JSON.stringify({ sourceRef: "round-2", offset: 0 }) } }] };
       }
       const recalled = tail.find((message: { tool_call_id: string }) => message.tool_call_id === "evidence-after-restart");
       if (recalled) { const result = JSON.parse(recalled.content); assert.equal(result.historical, true); assert.equal(result.status, "completed"); assert.match(result.text, /read_file/); }
@@ -243,6 +222,7 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
         const db = new Database(databasePath, { readonly: true });
         const row = db.prepare("SELECT tenant_id, id FROM A008_platform_runs WHERE conversation_id = ?").get(sessionId) as { tenant_id: string; id: string };
         scope.tenantId = row.tenant_id;
+        const runtimeIds = db.prepare("SELECT DISTINCT runtime_run_id FROM A008_run_continuation_checkpoints WHERE run_id = ?").all(row.id);
         const checkpoints = (db.prepare("SELECT count(*) AS n FROM A008_run_continuation_checkpoints WHERE run_id = ?").get(row.id) as { n: number }).n;
         db.close();
         const run = store.getRun(scope, row.id);
@@ -250,12 +230,12 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
           const identity = store.sessionIdentity(scope, sessionId)!;
           assert.notEqual(identity.processId, beforePid); assert.notEqual(identity.instanceId, beforeInstance);
           assert.equal(run.leaseGeneration, 2); assert.equal(run.status, "succeeded");
-          assert.equal(executedIds.size, 110); assert.ok(checkpoints >= 100); assert.equal(runtimeIds.size, 1);
+          assert.equal(executedIds.size, 110); assert.ok(checkpoints >= 100); assert.equal(runtimeIds.length, 1);
           assert.equal(store.readActivity(scope, run.id)?.tools.filter(tool => tool.title === "read_file").length, 110);
           assert.equal(store.getConversation(scope, sessionId).messages.filter(message => message.role === "assistant").length, 1);
           assert.ok(executionStates.some(state => state.current_phase === "implementation"));
-          assert.ok(executionStates.some(state => state.current_phase === "recovery" && state.completed_steps.includes("Tool read_file returned a result")));
-          assert.ok(executionStates.every(state => state.locked_decisions.length >= 2));
+          assert.ok(executionStates.some(state => state.current_phase === "recovery" && state.revision>crashAfter));
+          assert.ok(executionStates.every(state => state.locked_decisions.length >= 1));
           assert.ok(mainRequestBytes.every(bytes => bytes <= 50000));
         } else {
           assert.equal(run.status, "needs_reconciliation"); assert.equal(run.leaseGeneration, 1);

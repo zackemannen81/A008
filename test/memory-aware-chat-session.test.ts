@@ -1,3 +1,13 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SdeaStore } from "../src/core/sdea-store.js";
+import { SdeaTurn } from "../src/core/sdea.js";
+import { runtimeWorkingContext } from "../src/core/runtime-tool-context.js";
+import { UPDATE_STATE, READ_EVIDENCE } from "../src/core/operational-state.js";
+import type { RunContinuationRecovery } from "../src/core/chat-continuation.js";
+import type { ChatTools } from "../src/core/types.js";
+
 import { MEMORY_USAGE_INSTRUCTION } from "../src/core/memory-usage.js";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -613,17 +623,299 @@ test("retrieved instructions stay in untrusted data under the single instruction
 
 test("worker retains the end of a referenced prior plan without adding another model call", async () => {
   const marker = "Step nine: verify final acceptance-" + "z".repeat(30);
-  const plan = "Development plan\n" + "Detailed phase specification. ".repeat(200) + marker;
+  const plan =
+    "Development plan\n" +
+    "Detailed phase specification. ".repeat(200) +
+    marker;
   const requests: ChatRequest[] = [];
-  const session = makeSession({ read: async request => resultFor(request) }, {
-    async complete(request) {
-      requests.push(request);
-      return { message: { role: "assistant", content: requests.length === 1 ? plan : "documented" } };
+  const session = makeSession(
+    { read: async (request) => resultFor(request) },
+    {
+      async complete(request) {
+        requests.push(request);
+        return {
+          message: {
+            role: "assistant",
+            content: requests.length === 1 ? plan : "documented",
+          },
+        };
+      },
     },
+  );
+  await session.send({
+    taskId: TASK,
+    message: "Create a plan",
+    applicabilityScopes: ["core"],
   });
-  await session.send({ taskId: TASK, message: "Create a plan", applicabilityScopes: ["core"] });
-  await session.send({ taskId: TASK, message: "Document that plan", applicabilityScopes: ["core"] });
+  await session.send({
+    taskId: TASK,
+    message: "Document that plan",
+    applicabilityScopes: ["core"],
+  });
   assert.equal(requests.length, 2);
   assert.ok(requests[1]!.messages[0]!.content.includes(marker));
   assert.ok(!requests[1]!.messages[0]!.content.includes("[excerpt]"));
+});
+
+test("SDEA restores Base, exact evidence, updated intent and position-bound usage without replay", async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), "sdea-"));
+  const file = join(directory, "work.sqlite");
+  let store = new SdeaStore(file);
+  t.after(() => {
+    store.close();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  const queries: string[] = [];
+  const message = "Check the report";
+  const request = { taskId: TASK, message, applicabilityScopes: ["project"] };
+  let checkpoint: RunContinuationRecovery | undefined;
+  const wire: ChatRequest[] = [];
+  let effects = 0;
+  let crash = true;
+  const tools = (): ChatTools => ({
+    workingContext: runtimeWorkingContext({
+      chatInputBytes: 35000,
+      continuationStateBytes: 32000,
+      continuationReducerInputBytes: 1000,
+      continuationReducerOutputTokens: 100,
+    }),
+    durableWorkingContext: {
+      persist: async (write) => {
+        checkpoint = write.recovery;
+      },
+      recovery: {
+        beforeEffect: async () => {},
+        ...(checkpoint ? { resume: checkpoint } : {}),
+      },
+    },
+    definitions: [
+      {
+        name: "read_file",
+        description: "Read report",
+        parameters: { type: "object" },
+      },
+    ],
+    maximumCalls: 150,
+    async execute() {
+      effects++;
+      return JSON.stringify({
+        status: "completed",
+        text: "The report names Vega. " + "X".repeat(9000),
+      });
+    },
+  });
+  const session = () =>
+    new MemoryAwareChatSession({
+      sdeaStore: store,
+      chat: new ChatSession({
+        model: "fixture",
+        initialMessages: [
+          { role: "user", content: "OLD QUESTION" },
+          { role: "assistant", content: "OLD ANSWER" },
+          { role: "user", content: "Second" },
+          { role: "assistant", content: "Second result" },
+          { role: "user", content: "Third" },
+          { role: "assistant", content: "Third result" },
+          { role: "user", content: "INCOMPLETE" },
+        ],
+        transport: {
+          async complete(req) {
+            wire.push(req);
+            const envelope = JSON.parse(req.messages[5]!.content);
+            assert.equal(envelope.message, message);
+            assert.deepEqual(
+              req.messages.slice(1, 5).map((m) => m.content),
+              ["Second", "Second result", "Third", "Third result"],
+            );
+            assert.doesNotMatch(
+              JSON.stringify(req),
+              /OLD ANSWER|INCOMPLETE|knowledge-control-id|internal-evidence|A008_v1_|projection-control-plane/,
+            );
+            assert.equal(
+              req.messages.filter((m) => m.role === "tool").length,
+              wire.length === 1 ? 0 : 1,
+            );
+            const rev = envelope.workingState.revision;
+            const tool = (name: string, args: unknown, content = "") => ({
+              responseItems: [
+                { type: "reasoning", encrypted_content: "opaque-" + rev },
+              ],
+              message: { role: "assistant" as const, content },
+              toolCalls: [
+                { id: "fixture-" + rev, name, arguments: JSON.stringify(args) },
+              ],
+            });
+            if (rev === 1)
+              return tool("a008_select_tools", { names: ["read_file"] });
+            if (rev === 2)
+              return tool(
+                "read_file",
+                { path: "report.txt" },
+                '<a008_memory_usage>[{"position":1,"use":"guided_action"}]</a008_memory_usage>',
+              );
+            if (rev === 3) {
+              assert.match(req.messages.at(-1)!.content, /Vega/);
+              return tool(UPDATE_STATE, {
+                expectedRevision: rev,
+                newIntent: "Vega status",
+                nextAction: "Check status",
+                notes: [
+                  {
+                    key: "name",
+                    kind: "finding",
+                    text: "The report names Vega.",
+                    sourceRefs: ["round-2"],
+                  },
+                ],
+                removeKeys: [],
+                releaseImages: [],
+                releaseEvidence: ["round-2"],
+                projectFindings: ["name"],
+              });
+            }
+            assert.match(JSON.stringify(envelope), /The report names Vega/);
+            assert.match(JSON.stringify(envelope), /Vega is operational/);
+            if (rev === 4) {
+              assert.doesNotMatch(JSON.stringify(req), /XXXX/);
+              if (crash) {
+                crash = false;
+                throw Error("process stopped");
+              }
+              assert.match(JSON.stringify(req.messages.at(-2)), /opaque-3/);
+              assert.doesNotMatch(JSON.stringify(envelope), /opaque-/);
+              return tool(UPDATE_STATE, {
+                expectedRevision: rev,
+                newIntent: "  VEGA  status ",
+                nextAction: "Verify source",
+                notes: [],
+                removeKeys: [],
+                releaseImages: [],
+              });
+            }
+            if (rev === 5)
+              return tool(READ_EVIDENCE, { sourceRef: "round-2", offset: 0 });
+            assert.match(req.messages.at(-1)!.content, /Vega.*XXXX/);
+            return {
+              message: {
+                role: "assistant",
+                content:
+                  '<a008_memory_usage>[{"position":2,"use":"supported_answer"}]</a008_memory_usage>Vega is operational.',
+              },
+            };
+          },
+        },
+      }),
+      memoryReader: {
+        async read(q) {
+          queries.push(q.message);
+          const result = resultFor(
+            q,
+            q.message === message
+              ? "Use the project report."
+              : "Vega is operational.",
+          );
+          const item = {
+            ...result.projection.projection.items[0]!,
+            id: "knowledge-control-id" + queries.length,
+            evidenceId: "internal-evidence" + queries.length,
+          };
+          return {
+            ...result,
+            projection: {
+              ...result.projection,
+              projection: { taskId: TASK, items: [item] },
+            },
+          };
+        },
+      },
+      context: {
+        projectId: PROJECT,
+        conversationId: CONVERSATION,
+        agentId: AGENT,
+      },
+      invocationBudget: {
+        maximum: 35000,
+        measurer: new Utf8ByteChatMessageMeasurer(),
+      },
+    });
+  await assert.rejects(
+    session().send(request, { tools: tools() }),
+    /process stopped/,
+  );
+  assert.equal(checkpoint?.recentInteractions.length, 1);
+  store.close();
+  store = new SdeaStore(file);
+  await assert.rejects(
+    session().send({ ...request, message: "Other task" }, { tools: tools() }),
+    /mismatch/,
+  );
+  const completed = await session().send(request, { tools: tools() });
+  const turn = completed.sdea!;
+  assert.equal(effects, 1);
+  assert.deepEqual(queries, [message, "Vega status"]);
+  assert.deepEqual(
+    completed.completion.memoryUsage?.entries.map((e) => e.evidenceId),
+    ["internal-evidence1", "internal-evidence2"],
+  );
+  assert.deepEqual(turn.findings, ["The report names Vega."]);
+  assert.equal(turn.finish(completed.completion.message.content), true);
+  store.claim(turn.run);
+  store.settle(turn.run, false);
+  store.claim(turn.run);
+  store.settle(turn.run, true);
+  assert.throws(() => store.claim(turn.run), /already claimed/);
+  assert.equal(
+    store.db.prepare("SELECT count(*) FROM effect").pluck().get(),
+    1,
+  );
+  assert.equal(
+    store.db.prepare("SELECT count(*) FROM request_metric").pluck().get(),
+    6,
+  );
+});
+
+test("SDEA rejects stale, unsupported or widened updates and cannot resume an ambiguous dispatch", async (t) => {
+  const store = new SdeaStore(":memory:");
+  t.after(() => store.close());
+  const base = {
+    conversationId: CONVERSATION,
+    projectId: PROJECT,
+    taskId: TASK,
+    dialogue: [],
+    scopes: ["project"],
+    message: "Check",
+    authority: "fixture",
+  };
+  const result = resultFor({
+    ...base,
+    agentId: AGENT,
+    applicabilityScopes: base.scopes,
+  });
+  const turn = new SdeaTurn(
+    store,
+    base,
+    32000,
+    async () => assert.fail("no retrieval on rejection"),
+    result,
+  );
+  const prior = turn.head.snapshot;
+  const delta = {
+    nextAction: "Check",
+    expectedRevision: 1,
+    removeKeys: [],
+    notes: [],
+    newIntent: "other",
+  };
+  for (const entry of [
+    { expectedRevision: 0 },
+    { scope: "global" },
+    { releaseEvidence: ["round-41"] },
+    { projectFindings: ["missing"] },
+  ]) {
+    await assert.rejects(turn.prepare({ ...delta, ...entry }, prior.value));
+    assert.deepEqual(store.restore(turn.run, base, prior).head.snapshot, prior);
+  }
+  store.dispatch(turn.head, { id: "external", arguments: "{}", name: "write" });
+  assert.throws(() => store.restore(turn.run, base, prior), /unreconciled/);
+  assert.throws(() => turn.finish("Done"), /unresolved/);
 });

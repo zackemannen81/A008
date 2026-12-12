@@ -124,6 +124,7 @@ export interface RunContinuationCheckpointWrite {
 
 /** Rebuild data for a completed boundary, never a list of operations to execute. */
 export interface RunContinuationRecovery {
+  readonly sdeaTask?: string;
   /** Visual evidence stays in the live invocation, not durable recovery. */
   readonly hasTransientToolImages?: true;
   readonly memoryUsage?: MemoryUsageSnapshot;
@@ -153,6 +154,7 @@ export function validateContinuationRecovery(
   value: RunContinuationRecovery,
   maximumStateBytes: number,
 ): RunContinuationRecovery {
+  if (value.sdeaTask !== undefined && (!value.operational || value.operational.retainCompleteRounds || !value.sdeaTask || value.recentInteractions?.length !== 1)) invalid("Invalid SDEA checkpoint");
   if (value.hasTransientToolImages !== undefined && value.hasTransientToolImages !== true) invalid("Invalid transient visual evidence marker.");
   if (value.memoryUsage !== undefined) memoryUsageSnapshotSchema.parse(value.memoryUsage);
   if (value.version !== 1 || !Number.isSafeInteger(value.completedInteractions) ||

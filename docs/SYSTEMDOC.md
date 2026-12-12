@@ -1,5 +1,46 @@
 # System Document — aktuell implementation
 
+## A008-0235 — SDEA on the isolated branch, 2026-12-12
+
+This section takes precedence over earlier execution descriptions for new
+LocalMemoryRuntime turns in CLI, ACP and GUI host sessions. Bare ChatSession
+callers and recovery objects without an SDEA task binding keep their prior paths.
+
+- SQLite creates `<memory-file>.sdea.sqlite` by default. Explicit `:memory:`
+  uses a separate transient database. Platform session workers receive
+  `<platform-file>.<first 24 hex digits of SHA-256(projectId)>.sdea.sqlite`
+  even when using host-owned semantic memory. Task identity includes project,
+  conversation and turn. The SDEA application ID guards against opening an
+  unrelated populated database. No migration of existing knowledge is required.
+- Base preserves the original message and up to two complete recent dialogue
+  pairs in native roles. Recovery compares scopes, authority digest and task.
+  Retrieval initializes revision one. The worker receives instructions,
+  execution contract, readable retrieved items, current intent, notes, next
+  action, operation statuses, active evidence and selected tool schemas.
+- Each completed tool group advances the expected revision in one transaction
+  with its evidence, any additional retrieval and usage. Dispatch and result
+  records cover the gap before that transaction. Opaque native items for the
+  latest group are separately checksum-bound and expire on replacement or close.
+  Earlier groups remain available locally. Identical observations share a
+  projected copy. Use `a008_update_execution` with expectedRevision, notes
+  and displayed round names to release covered evidence, identify reusable
+  findings or request newIntent. Only a source-linked successful observation can
+  support a project finding. Unresolved delivery, stale checkpoints and missing
+  evidence stop recovery. Host workspace and permission checks still apply.
+- Explicit blockers, pending job statuses and unverified batch operations
+  prevent semantic close. A final response may already have streamed. The
+  semantic owner processes eligible changes and reported usage. Known failed
+  closes remain pending. A local owner can invoke
+  `retrySdeaMemory(conversationId, taskId, model)` to reanalyze the saved
+  close without repeating chat or tools. A crash while committing remains
+  fenced. This is not a distributed transaction. No GUI retry action is added.
+- Successful model calls record serialized A008 request bytes, elapsed time
+  and available usage in request_metric. These are distinct from HTTP bytes,
+  transport retry counts and cost. See [ADR 0069](adr/0069-sdea-execution.md)
+  and [local verification](handoffs/A008-0235.md).
+
+## Earlier implementation records
+
 Implementation checkpoint A008-0233: canonical schema/store are candidates, not
 the ordinary persistence path. Runtime usage wiring is under verification. Do not
 treat this working branch as accepted behavior. [Detailed resume state](handoffs/A008-0233.md).

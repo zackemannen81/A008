@@ -106,9 +106,9 @@ completion authorized by owner's autonomous task request; no package publication
 
 ## References
 
-- [Approved schema](concepts_sandbox/A008-0232_memory-schema-proposal.md)
-- [Target](MEMORY_TARGET.md)
-- [JSON follow-up](backlog/memory-json-field-boundaries.md)
+- [Approved schema](../concepts_sandbox/A008-0232_memory-schema-proposal.md)
+- [Target](../MEMORY_TARGET.md)
+- [JSON follow-up](../backlog/memory-json-field-boundaries.md)
 
 ## Charter Amendment Log
 
@@ -130,6 +130,6 @@ None.
 ### Immediate session-limit checkpoint — 2026-12-11
 
 Owner requested immediate documentation save. Task remains In Progress; not
-complete or accepted. Resume from [detailed checkpoint](handoffs/A008-0233.md). Latest tree
+complete or accepted. Resume from [detailed checkpoint](../handoffs/A008-0233.md). Latest tree
 has unverified migration/schema refinements; start with build and focused tests.
 Ordinary persistence is still schema 5. No production cutover or live calls.

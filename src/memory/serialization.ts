@@ -21,10 +21,36 @@ export function contextItemsForModel(items: readonly ContextKnowledgeItem[]) {
 
 /** Worker/user-message projection: semantic identity plus the retrieved record's readable label. */
 export function contextItemsForWorker(items: readonly ContextKnowledgeItem[]) {
+  const workspaces = new Map<string, number>();
+  function readable(value: string, item: ContextKnowledgeItem) {
+    const text = value.replace(
+      /\[workspace:([^\]]+)\]|workspace: ([^;]+); revision:/gu,
+      (_, prefix: string, source: string) => {
+        const key = prefix ?? source;
+        if (!workspaces.has(key)) workspaces.set(key, workspaces.size + 1);
+        const name = "observed checkout " + workspaces.get(key);
+        return prefix ? "[" + name + "]" : name + "; revision:";
+      },
+    );
+    if (
+      [item.id, item.evidenceId, item.semanticAddress].includes(text) ||
+      /A008_v1_(?:project|conversation|task|agent|workspace)_[a-f0-9-]{36}/iu.test(
+        text,
+      )
+    )
+      throw Error(
+        "Knowledge projection contains an unresolved internal reference",
+      );
+    return text;
+  }
   return items.map((item) => ({
-    label: item.label ?? item.proposition,
-    ...(item.history?.length ? { history: [...item.history] } : {}),
-    ...(item.provenance?.length ? { provenance: [...item.provenance] } : {}),
+    label: readable(item.label ?? item.proposition, item),
+    ...(item.history?.length
+      ? { history: item.history.map((entry) => readable(entry, item)) }
+      : {}),
+    ...(item.provenance?.length
+      ? { provenance: item.provenance.map((entry) => readable(entry, item)) }
+      : {}),
   }));
 }
 

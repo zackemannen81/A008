@@ -285,7 +285,7 @@ test("ADR 0055: one SQLite owner retains independent workspace states and readab
       model.some((item) =>
         item.provenance?.some(
           (source) =>
-            source.includes("workspace: left") &&
+            source.includes("observed checkout") && !source.includes("workspace: left") &&
             source.includes("left-revision"),
         ),
       ),
@@ -293,7 +293,7 @@ test("ADR 0055: one SQLite owner retains independent workspace states and readab
     );
     assert.ok(
       model.some((item) =>
-        item.provenance?.some((source) => source.includes("workspace: right")),
+        item.provenance?.some((source) => source.includes("observed checkout") && source.includes("right-revision") && !source.includes("workspace: right")),
       ),
       JSON.stringify(model),
     );

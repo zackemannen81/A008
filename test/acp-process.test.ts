@@ -344,6 +344,7 @@ test("compiled ACP process commits a user assertion and rereads it on the next p
       String(chatPayloads[1]?.messages?.at(-1)?.content),
       new RegExp(PROPOSITION, "u"),
     );
+    assert.doesNotMatch(String(chatPayloads[1]?.messages?.at(-1)?.content),/statement_[a-f0-9]{12}/u);
     assert.equal(
       String(chatPayloads[1]?.messages?.at(-1)?.content).includes("A008_v1_"),
       false,

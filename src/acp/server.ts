@@ -33,6 +33,7 @@ export function createAcpRuntime(options: {
   cwd?: string;
   stderr: NodeJS.WritableStream;
   ownershipAlreadyHeld?: boolean;
+  workingDatabase?: string;
   remoteMemory?: LocalMemoryRuntimeOptions["remoteMemory"];
   memoryAccess?: Pick<
     A008AcpAgentOptions,
@@ -55,6 +56,7 @@ export function createAcpRuntime(options: {
     surface: "acp",
     stderr,
     registry,
+    ...(options.workingDatabase?{workingDatabase:options.workingDatabase}:{}),
     ...(options.remoteMemory ? { remoteMemory: options.remoteMemory } : {}),
     ...(options.ownershipAlreadyHeld ? { ownershipAlreadyHeld: true } : {}),
   });

@@ -5,7 +5,8 @@ import type {
 } from "../types.js";
 import type { ClaimProposition, ProjectionPayload } from "./evidence-types.js";
 import { asClaimId, asUtteranceId } from "./evidence.js";
-import { asArtifactId } from "./ids.js";
+import { statementEntityLabel } from "./write-policy.js";
+import { asArtifactId, asEntityId } from "./ids.js";
 import type {
   KnowledgeReadContext,
   RetrievedRecord,
@@ -70,12 +71,91 @@ export function projectionItems(
   ): Candidate => {
     const record = bySurface.get(surface)?.[index];
     const semanticAddress = record?.slotLabel ?? address;
+    // The retrieved display string may itself be a storage key. Resolve the
+    // assertion before admission so the budget reflects what the model sees.
+    let label = record?.label ?? text;
+    let statement = false;
+    if (
+      record &&
+      (!label.trim() ||
+        label === record.id ||
+        label === record.evidenceId ||
+        label === record.slotLabel)
+    ) {
+      label = text;
+    }
+    if (
+      record?.evidenceId &&
+      (surface === "state" || surface === "history" || surface === "claim")
+    ) {
+      const claim = input.context?.evidence.getClaim(
+        asClaimId(record.evidenceId),
+      );
+      const proposition = claim?.proposition;
+      // The unstructured statement carrier is a content hash, never a subject.
+      statement =
+        proposition?.kind === "attribute_binding" &&
+        proposition.attribute === "statement" &&
+        proposition.entityLabel ===
+          statementEntityLabel(knowledgeText(proposition.value));
+      if (statement && claim) label = claim.label;
+      if (
+        !statement &&
+        proposition?.kind === "attribute_binding" &&
+        (!label.includes(
+          proposition.entityLabel.replace(/ \[workspace:[^\]]+\]$/u, ""),
+        ) ||
+          (label === text && surface !== "claim"))
+      ) {
+        const fact =
+          proposition.entityLabel +
+          " — " +
+          proposition.attribute +
+          " = " +
+          knowledgeText(proposition.value);
+        label =
+          label === text && surface !== "claim"
+            ? fact
+            : fact + " (" + label + ")";
+      }
+      if (
+        proposition?.kind === "relationship_binding" &&
+        (!label.includes(proposition.subjectLabel) ||
+          !label.includes(proposition.objectLabel))
+      ) {
+        const fact = [
+          proposition.subjectLabel,
+          proposition.relation,
+          proposition.objectLabel,
+        ].join(" ");
+        label = label === text ? fact : fact + " (" + label + ")";
+      }
+    }
+    if (
+      !statement &&
+      label === text &&
+      surface === "state" &&
+      address &&
+      address.includes(".")
+    ) {
+      // Only a named slot with an actual value may supply a missing subject.
+      const split = address.lastIndexOf(".");
+      const subject = address.slice(0, split),
+        property = address.slice(split + 1);
+      const entity = input.context?.entities.get(asEntityId(subject));
+      const name =
+        entity?.preferredLabel ??
+        entity?.labels[0] ??
+        (!input.context ? subject : undefined);
+      if (!name || !property) throw Error("Unresolved state subject");
+      label = name + " — " + property + " = " + text;
+    }
     return {
       item: {
         id: record?.id ?? `${surface}:${index}`,
         ...(semanticAddress === undefined ? {} : { semanticAddress }),
         ...(record?.evidenceId ? { evidenceId: record.evidenceId } : {}),
-        label: record?.label ?? text,
+        label,
         ...(surface === "state" ? { currentState: value } : {}),
         proposition: text,
         kind: surface,
@@ -277,7 +357,9 @@ export function projectionItems(
             entry.item.id !== candidate.item.id,
         )
         .sort((a, b) => dateOf(a).localeCompare(dateOf(b)))
-        .map((entry) => dated(entry.item.proposition, entry.interval));
+        .map((entry) =>
+          dated(entry.item.label ?? entry.item.proposition, entry.interval),
+        );
       if (prior.length) item = { ...item, history: [...new Set(prior)] };
     }
     if (
@@ -292,7 +374,7 @@ export function projectionItems(
         for (const other of selected) {
           if (other !== candidate && sameAddress(candidate, other)) {
             provenance.push(
-              `Competing claim: ${other.item.proposition}`,
+              `Competing claim: ${other.item.label ?? other.item.proposition}`,
               ...provenanceFor(other, input),
             );
           }

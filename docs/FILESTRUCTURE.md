@@ -1,5 +1,19 @@
 # File Structure
 
+A008-0235 — [SDEA](adr/0069-sdea-execution.md) on the local branch
+
+- `src/core/sdea-store.ts` owns the independent SQLite task, revision,
+  receipt, rejection, transport and measurement records.
+- `src/core/sdea.ts` owns the working view, retrieval baselines and deltas.
+  `chat-session.ts` pairs native results and executes the current view.
+- `src/orchestration/memory-aware-chat-session.ts` binds the reader and Base.
+  `src/runtime/local-memory-runtime.ts` opens the store and closes turns.
+  `src/platform/coordinator.ts` assigns the worker database path.
+- `src/memory/knowledge/projection-items.ts` and `src/memory/serialization.ts`
+  resolve readable knowledge. `live-commit.ts` applies semantic batches and use.
+- [Verification and handoff](handoffs/A008-0235.md) and
+  [inherited A008-0233 state](tasks/A008-0233_inherited-checkpoint.md).
+
 A008-0233 work in progress: `src/memory/knowledge/canonical-{contracts,schema,store,migration}.ts`,
 `src/core/memory-usage.ts`, `src/runtime/source-evidence-store.ts`; tests under
 `test/knowledge-model/` and `test/memory-usage.test.ts`. [Checkpoint](handoffs/A008-0233.md),

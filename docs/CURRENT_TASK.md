@@ -1,42 +1,131 @@
-# A008-0235 — SDEA execution and working memory
-Status: In Progress
-Owner: Codex (operator)
-Date: 2026-12-12
-Frozen at Ready after local main claim 2f33d3c, before implementation.
+# Current Task
 
-## Goal and primary deliverable
-Replace history-driven product execution with SDEA on a separate local branch.
-Supply a dedicated local SQLite working store and a self-contained model view.
-Owner request of 2026-12-12 and SDEA v0.1 sections 2–8 guide this branch.
-The inherited 0233 checkpoint is preserved separately without changing its status.
+Task ID:
+Parent Task: None
+Status: Draft
+Owner:
+Created:
+Last updated:
+Charter frozen at:
 
-## Scope and definition of done
-- Stable last two completed turns and original task, revisioned task state, evidence,
-  effects, selective native continuation, explicit changed-need retrieval and final
-  eligible knowledge/use intake in normal A008 runtime.
-- Keep existing classifier, retrieval, relationship, RAG and lifecycle owners.
-  No internal memory identities instead of readable knowledge.
-- Prove with local fixtures including isolation, rejection, restart and multi-round wire.
-  Document gates, limitations and handoff. No new compatibility requirement.
+## Read First
 
-Out of scope: shared access expansion, production migration, provider changes,
-release, push or merge. Live comparison and billing claims require separate evidence.
+- `AGENTS.md`
+- `docs/TASK_WORKFLOW.md`
+- `docs/PROJECT_BRIEF.md`
+- `docs/CONTRIBUTING.md`
+- `docs/CURRENT_STATUS.md`
+- `docs/SYSTEMDOC.md`
+- `docs/JOURNAL.md`
+- `docs/FILESTRUCTURE.md`
+- Relevant accepted top-level records under `docs/adr/`; never use `docs/adr/_legacy/` as current authority
 
-## Necessity gate (PROJECT_BRIEF at a5070e9)
-- PC-LF-03/07, ADR 0065/0068 and branch direction: replay grows with tool history.
-  Store exact evidence and accepted revisions locally. Verify selective continuity,
-  atomic rejection, stale checkpoint and unresolved dispatch refusal.
-- PC-LF-03/04, ADR 0061/0067, M01/02/04/10/11: references alone lose meaning
-  and unmapped usage misattributes reinforcement. Reuse scoped reader and commit
-  path with invocation-bound positions. Inspect worker/extractor wire, rescope,
-  repeat-use and lifecycle tests.
-- PC-LF-05/07/08, ADR 0057: process loss risks effect replay. Bind the new database
-  to existing recovery fences and test restart and provider continuation boundaries.
-- PC-LF-10: distinguish implementation from design with ADR, map/status and evidence.
+## Task Summary
 
-## Minimum gates and checklist
-- [x] Inventory host/CLI/ACP session entry, platform recovery and memory ownership.
-- [ ] Integrate storage, execution, projection and finalization.
-- [ ] Build, SDEA and affected regression tests, diff/necessity review.
-- [ ] Update owning docs, archive, handoff and restore template.
-Verification uses synthetic local stores and scripted transports. Zero live dispatches.
+Describe why this bounded task is active now and its intended outcome.
+
+## Task Charter
+
+### Goal
+
+Define one primary outcome.
+
+### Primary Deliverable
+
+Name the concrete artifact or behavior.
+
+### In Scope
+
+- List work required for the deliverable.
+
+### Out of Scope
+
+- List adjacent work that must not be absorbed.
+
+### Definition of Done
+
+- State objective completion conditions.
+
+### Necessity Gate
+
+Contract: `docs/PROJECT_BRIEF.md`, Core Product Contract
+Contract revision: <Git commit containing the reviewed contract>
+
+One row per coherent change or group serving one outcome. Apply the Necessity
+Gate in `docs/TASK_WORKFLOW.md`; results belong in Verification. References,
+intended outcomes and planned checks freeze with the charter. Record refinements
+of the initial approach in mutable notes within those bounds.
+
+| Change | Clause and accepted constraint | Outcome; consequence if omitted | Smallest sufficient change | Planned check |
+| --- | --- | --- | --- | --- |
+| <coherent change> | <exact reference> | <enable / fix / protect / verify; concrete consequence> | <bounded approach> | <test or named review> |
+
+### Minimum Verification Gates
+
+- [ ] Define checks that may be strengthened but not removed after Ready.
+
+### Verification Budget
+
+Resolve before live dispatch using [Live verification budget](TASK_WORKFLOW.md#live-verification-budget).
+Inheritance authorizes in-scope calls without per-call approval; record the
+policy revision and effective numeric ceilings. Use not-needed/zero for tasks
+that do not require live verification. Credentials are references only.
+Budget is a ceiling, not a target: stop once the verification need is satisfied.
+
+- Live verification purpose / required provider behavior:
+- Budget owner / parent allocation:
+- Policy revision / inherited or explicit approved limits:
+- max_live_verification_cost (amount + currency):
+- max_live_verification_calls (all physical attempts):
+- max_input_tokens_per_call / max_output_tokens_per_call:
+- live_call_timeout_seconds:
+- Approved provider/model routes / credential-source references:
+- Price reference and checked-at / billing units / currency conversion / allowance:
+- Observed spend / outstanding reservations / unknown cost / attempts / remaining allowance:
+- Worker allocations or serialized dispatch; resume retains prior usage:
+
+## References
+
+- Add owned documents, source revisions, contracts, and decisions.
+
+## Checklist
+
+- [ ] Break work into ordered steps and keep them truthful.
+- [ ] Include verification and documentation updates.
+
+## Decisions and Notes
+
+- Record assumptions and route discoveries through `docs/TASK_WORKFLOW.md`.
+
+## Charter Amendment Log
+
+- none
+
+## Verification
+
+- [ ] Review actual changes against the necessity arguments and frozen scope.
+- [ ] Record exact checks and outputs.
+- [ ] Record skipped checks and reasons.
+
+## Documentation Updates
+
+- [ ] `docs/CURRENT_STATUS.md`
+- [ ] `docs/SYSTEMDOC.md`
+- [ ] `docs/JOURNAL.md`
+- [ ] `docs/FILESTRUCTURE.md` when structure changes
+- [ ] ADRs and collection indexes when needed
+
+## Handoff and Follow-ups
+
+- Current state:
+- Next recommended step:
+- Blockers:
+- Child tasks:
+- Resume condition:
+- Open questions:
+
+## Finalize When Complete
+
+- Archive this task under `docs/finished/`.
+- Restore this template or activate the next approved task. template: template_CURRENT_TASK.md
+- Append a signed `docs/JOURNAL.md` entry.

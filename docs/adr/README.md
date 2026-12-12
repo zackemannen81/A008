@@ -4,7 +4,7 @@ ADR [0067 — Memory target and usage](0067-memory-target-and-usage.md) is Accep
 for the owner's semantic target and narrowly scoped precedence. It does not
 approve the proposed physical schema or claim implementation. Recorded 2026-12-11.
 
-Senast uppdaterat: 2026-10-01, A008-0207 preflight.
+Senast uppdaterat: 2026-12-12, A008-0235.
 
 ## Aktiva beslut
 
@@ -31,6 +31,7 @@ remain applicable. Accepted 2026-12-10 under A008-0230; runtime delivery is A008
 | [0063 — Runtime working context](0063-runtime-working-context.md) | Accepted; failure behavior refined by 0064 | Compact per-run model context and demand-loaded tool schemas. |
 | [0064 — Durable reducer recovery](0064-durable-reducer-recovery.md) | Accepted | Durable completed rounds, generation-bound projection adoption and explicit reducer resume. |
 | [0068 — Runtime information continuity](0068-runtime-information-continuity.md) | Accepted for local candidate | Complete decision evidence within existing request ceiling; comparison pending. |
+| [0069 — SDEA execution and working memory](0069-sdea-execution.md) | Accepted for isolated branch | Separate working database, evidence-backed execution and self-contained projections. |
 
 Detta är hela den aktiva ADR-mängden. Numreringen fortsätter för att historiska
 ID:n ska förbli entydiga; den börjar inte om på 0001.
