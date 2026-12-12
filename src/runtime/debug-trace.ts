@@ -114,10 +114,45 @@ export function redactSecrets(
 }
 
 
+// Only byte sizes and counts escape in safe mode. Native protocol overhead
+// is measured separately from the semantic envelope.
+export function sdeaProjectionSizes(
+  request: ChatRequest,
+): Record<string, number> {
+  const index = request.messages.findLastIndex(
+    (m) => m.role === "user" && m.content.startsWith('{"retrievedContext"'),
+  );
+  if (index < 0) return {};
+  const bytes = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
+  try {
+    const content = request.messages[index]!.content;
+    const { retrievedContext, workingState: w } = JSON.parse(content);
+    if (w?.format !== "sdea_v1" || !Number.isSafeInteger(w.revision)) return {};
+    return {
+      sdeaRevision: w.revision,
+      envelopeBytes: Buffer.byteLength(content),
+      retrievalBytes: bytes(retrievedContext),
+      taskKnowledgeBytes: bytes(w.candidateNotes),
+      taskNotes: w.candidateNotes.length,
+      historicalNotes: w.candidateNotes.filter(
+        (n: { freshness?: string }) => n.freshness,
+      ).length,
+      executionHistoryBytes: bytes(w.executionHistory),
+      priorResults: w.executionHistory.length,
+      activeEvidenceBytes:
+        bytes(w.evidence) + (w.exactExcerpts ? bytes(w.exactExcerpts) : 0),
+      nativeTailBytes: bytes(request.messages.slice(index + 1)),
+      toolSchemaBytes: bytes(request.tools ?? []),
+    };
+  } catch {
+    return {};
+  }
+}
 function semanticOperation(
   request: ChatRequest,
 ):
   | "knowledge_analysis"
+  | "sdea_observation"
   | "relation_classification"
   | "retrieval_scope"
   | undefined {
@@ -136,6 +171,7 @@ function semanticOperation(
     }
     const operation = (parsed as { readonly operation?: unknown }).operation;
     if (
+      operation === "sdea_observation" ||
       operation === "knowledge_analysis" ||
       operation === "relation_classification" ||
       operation === "retrieval_scope"
@@ -417,14 +453,14 @@ export function tracedChatTransport(
           : request.messages,
       );
       const requestPhase =
-        operation === "knowledge_analysis"
+        operation === "knowledge_analysis" || operation === "sdea_observation"
           ? "analyze_request"
           : operation === "relation_classification" ||
               operation === "retrieval_scope"
             ? "classify_request"
             : "chat_request";
       const responsePhase =
-        operation === "knowledge_analysis"
+        operation === "knowledge_analysis" || operation === "sdea_observation"
           ? "analyze_response"
           : operation === "relation_classification" ||
               operation === "retrieval_scope"
@@ -436,6 +472,7 @@ export function tracedChatTransport(
         phase: requestPhase,
         operation,
         sizes: {
+          ...sdeaProjectionSizes(request),
           messageCount: request.messages.length,
           requestBytes: Buffer.byteLength(serialized, "utf8"),
           imageDataBytes: [...(request.imageAttachments ?? []), ...(request.toolImages ?? []).flatMap(e => e.images)].reduce((sum, image) => sum + Buffer.byteLength(image.dataRef, "utf8"), 0),
@@ -589,6 +626,7 @@ function providerOperationFromBody(rawBody: string): string {
     }
     const envelope = JSON.parse(content) as { readonly operation?: unknown };
     if (
+      envelope.operation === "sdea_observation" ||
       envelope.operation === "knowledge_analysis" ||
       envelope.operation === "relation_classification" ||
       envelope.operation === "retrieval_scope"

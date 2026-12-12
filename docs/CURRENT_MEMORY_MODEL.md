@@ -1,5 +1,24 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### SDEA v1, A008-0237, 2026-12-12
+
+På `codex/sdea-v1` gäller [ADR 0070](adr/0070-sdea-v1.md) och
+[exekveringskontraktet](SYSTEMDOC.md) före äldre beskrivningar.
+Varje verktygsresultat får en egen källa. Källans innehåll, exekveringens
+avsikt, önskat utfall och faktiskt utfall har olika roller. En kontrollerad
+textpassage styrker ursprunget. Tolkningen måste fortfarande bedömas.
+Godkända observationer och explicita anteckningar bildar tillsammans
+arbetsminnet. En ändrad resurs eller en ny observerad version påverkar
+beroende källor. Okända sidoeffekter kan kräva bredare omprövning.
+En historisk källa kan läsas igen utan att den återfår aktuell giltighet.
+
+En återanvändbar erfarenhet kan komma från korrigeringen av ett misslyckat
+försök. Motorn skickar berättigade projektfynd vidare med läsbara källuppgifter
+till slutanalysen. Den ordinarie minnesmotorn avgör klassificering, identitet,
+relationer, livscykel och faktisk förstärkning. Befintliga regler för retrieval,
+inklusive deras begränsningar, gäller fortsatt. Lokala anteckningar och en
+enskild händelse ger ingen generell behörighet att dela kunskap.
+
 ### Tillämpningsområde per anteckning, A008-0236
 
 Varje SDEA-anteckning har eget `scope`. Värdet `task` håller den inom

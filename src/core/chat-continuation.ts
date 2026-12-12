@@ -97,6 +97,7 @@ export interface RunToolInteraction {
   readonly id: string;
   /** Context that motivated the round; observational, not a verified conclusion. */
   readonly purpose?: string;
+  readonly extraction?: import("./sdea-results.js").Extraction;
   readonly executedTools?: readonly { readonly call: import("./types.js").ChatToolCall; readonly result: string }[];
   readonly messages: readonly ChatWireMessage[];
 }
@@ -182,7 +183,7 @@ export function validateContinuationRecovery(
         (value.operational.retainCompleteRounds !== true || compacted !== 0)) invalid("Incomplete retained operational context");
     validateOperationalSnapshot(value.operational.snapshot, value.state.runId, maximumStateBytes);
     const allRefs = new Set(Array.from({ length: value.completedInteractions }, (_, i) => value.state.runId + ":" + (i + 1)));
-    if (value.operational.snapshot.value.notes.some(n => n.sourceRefs.some(r => !allRefs.has(r))) || value.operational.snapshot.value.observations.some(o => !allRefs.has(o.sourceRef))) invalid("Unbound operational evidence");
+    if (value.operational.snapshot.value.notes.some(n => n.sourceRefs.some(r => !allRefs.has(value.sdeaTask ? r.replace(/\.\d+$/, "") : r))) || value.operational.snapshot.value.observations.some(o => !allRefs.has(o.sourceRef))) invalid("Unbound operational evidence");
   }
   const tailIds = new Set<string>();
   for (const [i, interaction] of value.recentInteractions.entries()) {

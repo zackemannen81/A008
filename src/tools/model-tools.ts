@@ -74,6 +74,8 @@ interface RegisteredTool {
     outcome?: ToolOutcome;
     /** Inspector-facing bounded observation; never returned to the model. */
     displayText?: string;
+    mcpOperation?: string;
+    readOnlyHint?: boolean;
   }>;
 }
 
@@ -485,7 +487,7 @@ export class ModelToolSession {
                 const projected = includeImages && !result.isError
                   ? await prepareMcpVisionResult(result, Math.min(512_000, Math.floor(limits.chatInputBytes / 3)))
                   : { text: modelFacingMcpResult(result), images: [] };
-                return { failed: result.isError === true, ...projected };
+                return { failed: result.isError === true, mcpOperation: tool.name, readOnlyHint: tool.readOnlyHint === true, ...projected };
               },
               {
                 validateParameters: original,
@@ -626,6 +628,7 @@ export class ModelToolSession {
         status: result.failed ? "failed" : "completed",
         outcome,
         ...bounded,
+        ...(result.mcpOperation ? { mcpOperation: result.mcpOperation, readOnlyHint: result.readOnlyHint } : {}),
       });
       const modelVisibleBytes = Buffer.byteLength(text, "utf8") + (result.images ?? []).reduce((sum, image) => sum + Buffer.byteLength(image.dataRef, "utf8"), 0);
       const inspectorText = result.displayText === undefined

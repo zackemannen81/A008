@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   createDebugTracer,
+  sdeaProjectionSizes,
   redactHeaders,
   redactSecrets,
   tracedFetch,
@@ -166,4 +167,30 @@ test("fetch failure captures allowlisted nested network code and elapsed time wi
   assert.equal(e.summary,"fetch failed");
   assert.ok(e.sizes.elapsedMs>=0);
   assert.equal(raw.includes("secret-private-cause"),false);
+});
+
+test("SDEA observer measures the envelope separately from exact native output", () => {
+  const content = JSON.stringify({
+    retrievedContext: { items: [] },
+    workingState: {
+      format: "sdea_v1",
+      revision: 12,
+      executionHistory: [{ action: "review" }],
+      evidence: [],
+      candidateNotes: [{ text: "PRIVATE", freshness: "historical" }],
+    },
+  });
+  const result = sdeaProjectionSizes({
+    model: "fixture",
+    messages: [
+      { role: "user", content },
+      { role: "tool", toolCallId: "call", content: "PRIVATE".repeat(200) },
+    ],
+  });
+  assert.equal(result.sdeaRevision, 12);
+  assert.equal(result.envelopeBytes, Buffer.byteLength(content));
+  assert.equal(result.historicalNotes, 1);
+  assert.equal(result.priorResults, 1);
+  assert.ok(Number(result.nativeTailBytes) > 1000);
+  assert.doesNotMatch(JSON.stringify(result), /PRIVATE/);
 });

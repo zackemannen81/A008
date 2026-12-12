@@ -24,6 +24,7 @@ export interface StdioMcpServerSpec {
 }
 
 export interface McpListedTool {
+  readonly readOnlyHint?: boolean;
   readonly name: string;
   readonly description?: string;
   readonly inputSchema: Record<string, unknown>;
@@ -232,6 +233,7 @@ export async function readMcpTools(
           ? { description: tool.description }
           : {}),
         inputSchema: tool.inputSchema,
+        ...(tool.annotations?.readOnlyHint === true ? { readOnlyHint: true } : {}),
       });
     }
     cursor = result.nextCursor;

@@ -1,5 +1,64 @@
 # System Document — aktuell implementation
 
+## A008-0237 — SDEA v1 on codex/sdea-v1, 2026-12-12
+
+This section takes precedence over A008-0235/0236 on this branch for new
+SDEA runs. Start a fresh task when switching versions. The existing separate
+SQLite database, project boundaries, authorized Base, scoped retrieval and
+semantic owner remain in place. There is no migration of old live checkpoints.
+
+### From action to decision
+
+1. A008 adds `a008_purpose` to closed object tool schemas without a collision.
+   The native exchange preserves the supplied intent and expected outcome.
+   Tool dispatch strips this extra metadata before validation and execution.
+   Other schemas use the round purpose and a generic expected result.
+2. After receipts arrive, A008 interprets each call including nested operations.
+   Single sources use `round-N`, multiple sources use `round-N.K` in displayed
+   order, with native observations followed by executed operations. Selection
+   and note administration do not supply findings. A project note must cite
+   successful original calls individually. Status checks include job envelopes
+   in MCP text. A known pending job waits for a terminal receipt with the same
+   server index and job ID. No automatic polling or ambiguous effect replay.
+3. For new completed bodies over 4,096 JS string units or a success following
+   a failed action, at most one tool-free `sdea_observation` request per round
+   goes through the configured semantic route. The input carries current need,
+   actions, outcomes sought, relevant prior failure and the new bodies. No
+   provider reasoning. Validate position, quote, allowed scope and shape before
+   accepting any interpretation from the batch. A failed extraction is visible
+   and leaves the original available. Task notes remain available for explicit
+   corrections. Lifecycle and semantic identity remain downstream.
+4. Save the round, accepted notes, usage, selected excerpts and optional
+   retrieval atomically with the revision. Rebuild source and freshness indexes
+   from the checksummed journal on reopen. SDEA no longer relies on the legacy
+   twelve-observation window for validity. The note count is bounded by the
+   configured state byte budget, with up to 4,000 characters per note.
+5. The user envelope keeps `message`, `retrievedContext` and `workingState`.
+   Under `sdea_v1`, `executionHistory` supplies intent, action, desired outcome,
+   reported status and interpreted finding or marked preview. Repeated matching
+   resolved results replace earlier projections. Older completed previews use
+   96 characters outside the recent 12 results, otherwise 360. Unique results
+   and necessary findings still consume space. Hard ceilings stop dispatch.
+   The latest native group is supplied separately. `keepExcerpts` accepts
+   up to eight exact passages of up to 4,000 characters for one decision.
+   `a008_read_evidence` pages originals without executing the source tool.
+6. Close filters historical candidates and passes readable source descriptions,
+   outcomes and available supporting quotes with findings. Final answer and
+   actual use pass through existing intake. No cross-project sharing, new
+   lifecycle policy or automatic preference inference is introduced.
+
+### Inspecting a run
+
+Safe trace request sizes include revision, task note counts, historical count,
+retrieval, history, evidence, envelope, schema and native tail bytes. These
+are measurements of internal JSON, separate from HTTP and provider token usage.
+Run `node scripts/extend-sdea-observer.mjs original.html new.html` to add the
+SDEA panel to the supplied Super Observer version. The output must be new.
+The viewer runs locally. Selecting a revision displays the envelope only when
+the trace includes its contents. Protect raw traces as sensitive material.
+After building, `node scripts/measure-sdea-projection.mjs old.jsonl` compares
+old evidence arrays with estimated compact history without dispatching tools.
+
 ## A008-0236 — SDEA update contract, 2026-12-12
 
 The strict `a008_update_execution` schema requires `scope` on each note.

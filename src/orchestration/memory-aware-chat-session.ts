@@ -40,6 +40,7 @@ export interface MemoryAwareSessionContext {
 export interface MemoryAwareChatSessionOptions {
   readonly chat: ChatSession;
   readonly sdeaStore?: SdeaStore;
+  readonly interpretResults?: (input:string, signal?:AbortSignal)=>Promise<unknown>;
   readonly memoryReader: MemoryReadPort;
   readonly context: MemoryAwareSessionContext;
   readonly invocationBudget: ChatInvocationBudget;
@@ -118,11 +119,13 @@ export class MemoryAwareChatSession {
   readonly #promptComposer: MemoryPromptComposer;
   readonly #recentMessageLimit: number;
   readonly #systemInstructions: string;
+  readonly #interpretResults: MemoryAwareChatSessionOptions["interpretResults"];
   #active = false;
 
   constructor(options: MemoryAwareChatSessionOptions) {
     this.#chat = options.chat;
     this.#sdeaStore = options.sdeaStore;
+    this.#interpretResults = options.interpretResults;
     this.#memoryReader = options.memoryReader;
     this.#context = {
       projectId: parseRuntimeId(options.context.projectId, "project"),
@@ -251,6 +254,7 @@ export class MemoryAwareChatSession {
         return result;
       };
       const initial = store && resume ? undefined : await read(message);
+      const interpretResults = this.#interpretResults;
       const sdea = store
         ? new SdeaTurn(
             store,
@@ -274,6 +278,7 @@ export class MemoryAwareChatSession {
             read,
             initial,
             resume,
+            interpretResults ? input=>interpretResults(input,options.signal) : undefined,
           )
         : undefined;
       const memory = initial ?? sdea?.retrievals[0]?.memory;

@@ -32,6 +32,7 @@ remain applicable. Accepted 2026-12-10 under A008-0230; runtime delivery is A008
 | [0064 — Durable reducer recovery](0064-durable-reducer-recovery.md) | Accepted | Durable completed rounds, generation-bound projection adoption and explicit reducer resume. |
 | [0068 — Runtime information continuity](0068-runtime-information-continuity.md) | Accepted for local candidate | Complete decision evidence within existing request ceiling; comparison pending. |
 | [0069 — SDEA execution and working memory](0069-sdea-execution.md) | Accepted for isolated branch | Separate working database, evidence-backed execution and self-contained projections. |
+| [0070 — SDEA v1](0070-sdea-v1.md) | Accepted on codex/sdea-v1 | Per-call interpretation, selective projection, scoped lessons and observation. |
 
 Detta är hela den aktiva ADR-mängden. Numreringen fortsätter för att historiska
 ID:n ska förbli entydiga; den börjar inte om på 0001.

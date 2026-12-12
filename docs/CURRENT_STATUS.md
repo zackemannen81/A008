@@ -1,5 +1,16 @@
 # Current Status — A008
 
+## A008-0237 — SDEA v1 local candidate, 2026-12-12
+
+On `codex/sdea-v1`, new SDEA tool rounds produce per-call outcomes, selective
+freshness and compact history automatically. The configured semantic model can
+interpret large results and corrections. Scoped learning still uses the existing
+memory owner. Scripted runs verified a fresh conversation recalling a contract
+condition, 100 repeated reads, 100 distinct reads, and a real process replacement
+during 110 reads. [Handoff and limits](handoffs/A008-0237.md) · [Decision](adr/0070-sdea-v1.md).
+Live quality, costs, unknown external delivery and retention remain open.
+The separate settings-version failure reported in A008-0235 persists.
+
 ## A008-0236 — SDEA proposal correction, 2026-12-12
 
 SDEA now accepts scope directly on each note. Rejected proposals produce a

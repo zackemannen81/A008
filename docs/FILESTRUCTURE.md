@@ -1,5 +1,15 @@
 # File Structure
 
+A008-0237 — [SDEA v1](adr/0070-sdea-v1.md) on the isolated branch
+
+- `src/core/sdea-results.ts` interprets native and nested tool receipts,
+  validates grounded extraction and builds readable operation history.
+- `src/core/sdea.ts` owns the revision and derived freshness/source indexes.
+- `scripts/extend-sdea-observer.mjs` creates a local viewer from Super Observer.
+- `scripts/measure-sdea-projection.mjs` measures old trace projections offline.
+- `test/memory-aware-chat-session.test.ts`, `test/local-memory-runtime.test.ts`
+  and `test/debug-trace.test.ts` cover recovery, later retrieval and telemetry.
+
 A008-0235 — [SDEA](adr/0069-sdea-execution.md) on the local branch
 
 - `src/core/sdea-store.ts` owns the independent SQLite task, revision,
