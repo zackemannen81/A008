@@ -1,4 +1,4 @@
-import { type SdeaTurn, sdeaTools } from "./sdea.js";
+import { SdeaProposalError, type SdeaTurn, sdeaTools } from "./sdea.js";
 import { VisualEvidenceBank } from "./visual-evidence-bank.js";
 import { MemoryUsageLedger, MemoryUsageStream, decodeMemoryUsage, MEMORY_USAGE_INSTRUCTION, type MemoryUsageBinding } from "./memory-usage.js";
 import { operationalTools, executionToolNames, UPDATE_STATE, READ_EVIDENCE, EXECUTE_OPERATIONS, initialOperationalState, observeOperationalRound, updateOperationalNotes, projectOperationalState, parseOperations, executeOperations, type OperationalState } from "./operational-state.js";
@@ -836,15 +836,31 @@ export class ChatSession {
           }
 
           let result: string;
+          let internalStatus: "completed" | "failed" = "completed";
           if (operational && executionToolNames.includes(call.name)) {
             let operationDispatched = false;
             try {
-              const input = JSON.parse(effectiveCall.arguments);
+              let input;
+              try {
+                input = JSON.parse(effectiveCall.arguments);
+              } catch (error) {
+                if (sdea && call.name === UPDATE_STATE)
+                  throw new SdeaProposalError("Supply the update as a valid JSON object.");
+                throw error;
+              }
               if (call.name === UPDATE_STATE) {
+                if (sdea && (!input || typeof input !== "object" || Array.isArray(input)))
+                  throw new SdeaProposalError("Supply the update as a JSON object.");
                 const { releaseImages = [], ...noteUpdate } = input;
-                const prepared=sdea?await sdea.prepare(noteUpdate,pendingOperational??operational.value):undefined;
+                const prepared = sdea ? await sdea.prepare(noteUpdate, pendingOperational ?? operational.value) : undefined;
                 const candidate = prepared?.candidate ?? updateOperationalNotes({ ...operational, value: pendingOperational ?? operational.value }, noteUpdate, new Set(rawInteractions.map(r => r.id)));
-                const released = visualBank.validateRelease(releaseImages, candidate.notes);
+                let released;
+                try {
+                  released = visualBank.validateRelease(releaseImages, candidate.notes);
+                } catch (error) {
+                  if (sdea && error instanceof Error) throw new SdeaProposalError(error.message);
+                  throw error;
+                }
                 prepared?.accept();
                 pendingOperational = candidate;
                 visualBank.release(released);
@@ -887,12 +903,22 @@ export class ChatSession {
               options.signal?.throwIfAborted();
               // External execution exceptions must not turn uncertain effects into a completed boundary.
               if (call.name === EXECUTE_OPERATIONS && operationDispatched) throw error;
-              if(sdea && call.name===UPDATE_STATE){
-                const reason=error instanceof Error?error.message.slice(0,400):"Invalid update";
-                sdea.store.rejection(sdea.head,call,reason);
-                throw new ChatError("invalid_response","SDEA update rejected at revision "+operational.revision+": "+reason);
+              if (sdea && call.name === UPDATE_STATE) {
+                if (!(error instanceof SdeaProposalError)) throw error;
+                const reason = error.message.slice(0, 400);
+                sdea.store.rejection(sdea.head, call, reason);
+                internalStatus = "failed";
+                // Journal the failed tool result with its native call. Only the
+                // receipt advances the round, without applying the rejected delta.
+                result = JSON.stringify({
+                  status: "failed",
+                  candidateUpdate: false,
+                  error: reason,
+                  correction: "Correct this update using the latest workingState.revision. Preserve earlier results and do not repeat completed actions.",
+                });
+              } else {
+                result = JSON.stringify({ status: "failed", error: error instanceof Error ? error.message.slice(0, 400) : "Invalid operational request" });
               }
-              result = JSON.stringify({ status: "failed", error: error instanceof Error ? error.message.slice(0, 400) : "Invalid operational request" });
             }
           } else if (workflowEnabled && workflow && call.name === WORKFLOW_PROGRESS_TOOL) {
             let args: unknown;
@@ -912,7 +938,7 @@ export class ChatSession {
           // host activity path as SELECT_TOOLS before checkpoint binding.
           if (toolContext && (call.name === SELECT_TOOLS ||
               (workflowEnabled && call.name === WORKFLOW_PROGRESS_TOOL) || (stateDriven && executionToolNames.includes(call.name))))
-            await tools.recordSelection?.(effectiveCall, result);
+            await tools.recordSelection?.(effectiveCall, result, internalStatus);
           options.signal?.throwIfAborted();
           if (executionState && !workflowEnabled && !sdea) {
             completedSteps.push(`Tool ${call.name} returned a result`);

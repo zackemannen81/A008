@@ -2,9 +2,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SdeaStore } from "../src/core/sdea-store.js";
-import { SdeaTurn } from "../src/core/sdea.js";
+import { SdeaProposalError, SdeaTurn, sdeaTools } from "../src/core/sdea.js";
 import { runtimeWorkingContext } from "../src/core/runtime-tool-context.js";
-import { UPDATE_STATE, READ_EVIDENCE } from "../src/core/operational-state.js";
+import {
+  UPDATE_STATE,
+  READ_EVIDENCE,
+  observeOperationalRound,
+} from "../src/core/operational-state.js";
 import type { RunContinuationRecovery } from "../src/core/chat-continuation.js";
 import type { ChatTools } from "../src/core/types.js";
 
@@ -763,6 +767,7 @@ test("SDEA restores Base, exact evidence, updated intent and position-bound usag
                   {
                     key: "name",
                     kind: "finding",
+                    scope: "project",
                     text: "The report names Vega.",
                     sourceRefs: ["round-2"],
                   },
@@ -770,10 +775,13 @@ test("SDEA restores Base, exact evidence, updated intent and position-bound usag
                 removeKeys: [],
                 releaseImages: [],
                 releaseEvidence: ["round-2"],
-                projectFindings: ["name"],
               });
             }
             assert.match(JSON.stringify(envelope), /The report names Vega/);
+            assert.equal(
+              envelope.workingState.candidateNotes[0].scope,
+              "project",
+            );
             assert.match(JSON.stringify(envelope), /Vega is operational/);
             if (rev === 4) {
               assert.doesNotMatch(JSON.stringify(req), /XXXX/);
@@ -918,4 +926,124 @@ test("SDEA rejects stale, unsupported or widened updates and cannot resume an am
   store.dispatch(turn.head, { id: "external", arguments: "{}", name: "write" });
   assert.throws(() => store.restore(turn.run, base, prior), /unreconciled/);
   assert.throws(() => turn.finish("Done"), /unresolved/);
+});
+
+test("SDEA scopes each finding, distinguishes invalid sources and preserves the accepted state on rejection", async (t) => {
+  const schema = JSON.parse(
+    JSON.stringify(
+      sdeaTools.find((tool) => tool.name === UPDATE_STATE)?.parameters,
+    ),
+  );
+  assert.ok(!JSON.stringify(schema).includes("projectFindings"));
+  const noteSchema = schema.properties.notes.items;
+  assert.ok(noteSchema.required.includes("scope"));
+  assert.deepEqual(noteSchema.properties.scope.enum, ["task", "project"]);
+  const store = new SdeaStore(":memory:");
+  t.after(() => store.close());
+  const base = {
+    projectId: PROJECT,
+    conversationId: CONVERSATION,
+    taskId: TASK,
+    dialogue: [],
+    message: "Check the build",
+    scopes: ["project"],
+    authority: "fixture",
+  };
+  const first = resultFor({
+    ...base,
+    agentId: AGENT,
+    applicabilityScopes: base.scopes,
+  });
+  const readerFailure = Error("reader unavailable");
+  const turn = new SdeaTurn(
+    store,
+    base,
+    32000,
+    async () => {
+      throw readerFailure;
+    },
+    first,
+  );
+  const observe = (
+    name: string,
+    status: string,
+    candidate = turn.head.snapshot.value,
+  ) => {
+    const id = turn.run + ":" + turn.head.snapshot.revision;
+    const round = {
+      id,
+      messages: [
+        {
+          role: "assistant" as const,
+          content: "",
+          toolCalls: [{ name, id, arguments: "{}" }],
+        },
+        {
+          role: "tool" as const,
+          toolCallId: id,
+          content: JSON.stringify({ status }),
+        },
+      ],
+    };
+    turn.advance(
+      observeOperationalRound(turn.head.snapshot, round, 32000, candidate),
+      round,
+    );
+  };
+  observe("read_file", "completed");
+  observe("read_file", "failed");
+  observe("exec_command", "pending");
+  observe(READ_EVIDENCE, "completed");
+  const prior = turn.head;
+  const finding = {
+    key: "build",
+    kind: "finding",
+    scope: "project",
+    text: "The build uses TypeScript.",
+    sourceRefs: ["round-1"],
+  };
+  const propose = (change: Record<string, unknown>, newIntent = "") =>
+    turn.prepare(
+      {
+        expectedRevision: turn.head.snapshot.revision,
+        nextAction: "Check tests",
+        removeKeys: [],
+        newIntent,
+        notes: [{ ...finding, ...change }],
+      },
+      turn.head.snapshot.value,
+    );
+  const invalid: [Record<string, unknown>, RegExp][] = [
+    [{ scope: "global" }, /scope/],
+    [{ kind: "blocker" }, /only a finding/],
+    [{ sourceRefs: [] }, /sourceRefs/],
+    [{ sourceRefs: ["round-99"] }, /Unknown evidence round/],
+    [{ sourceRefs: ["round-1", "round-2"] }, /round-2.*failed/],
+    [{ sourceRefs: ["round-3"] }, /round-3.*unknown/],
+    [{ sourceRefs: ["round-4"] }, /evidence reread/],
+  ];
+  for (const [change, reason] of invalid) {
+    await assert.rejects(
+      propose(change),
+      (error) =>
+        error instanceof SdeaProposalError && reason.test(error.message),
+    );
+    assert.deepEqual(store.restore(turn.run, base, prior.snapshot).head, prior);
+  }
+  await assert.rejects(
+    propose({}, "Changed need"),
+    (error) => error === readerFailure,
+  );
+  const project = await propose({});
+  project.accept();
+  observe(UPDATE_STATE, "completed", project.candidate);
+  assert.deepEqual(turn.findings, [finding.text]);
+  const local = await propose({
+    scope: "task",
+    text: "Local build observation.",
+  });
+  local.accept();
+  observe(UPDATE_STATE, "completed", local.candidate);
+  assert.deepEqual(turn.findings, []);
+  assert.equal(turn.project().candidateNotes[0]?.scope, "task");
 });

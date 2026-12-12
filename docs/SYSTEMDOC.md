@@ -1,5 +1,22 @@
 # System Document — aktuell implementation
 
+## A008-0236 — SDEA update contract, 2026-12-12
+
+The strict `a008_update_execution` schema requires `scope` on each note.
+Use `task` for local work and `project` for reusable findings backed by
+completed original results. Missing scope on non-strict input defaults to
+task. The runtime binds project eligibility to the accepted note internally.
+Editing a note with task scope or deleting it cancels its eligibility.
+The old `projectFindings` list returns instructions to move scope onto notes.
+
+A rejected proposal writes a diagnostic and returns a failed native tool
+result. Its receipt advances the round. The proposed notes, next action, new
+intent and releases are discarded together. The model can correct the proposal
+at the newly displayed revision within the existing call and byte limits.
+A rejection never triggers automatic replay. Retrieval, storage, cancellation
+and effect fences remain independent. GUI activity records the rejected and
+corrected calls separately. See [verification](handoffs/A008-0236.md).
+
 ## A008-0235 — SDEA on the isolated branch, 2026-12-12
 
 This section takes precedence over earlier execution descriptions for new

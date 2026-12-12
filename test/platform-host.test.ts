@@ -113,6 +113,7 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
     const crashAfter = scenario === "continue-110-rounds" ? 55 : 2;
     let crashed = false;
     let recalledEvidence = false;
+    let correctedUpdate = false;
     let beforePid = 0;
     let beforeInstance = "";
     let sessionId = "";
@@ -157,6 +158,32 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
       assert.ok(tail.length <= 2, "compaction keeps one recent raw round after the initial two");
       const latestRead = tail.filter((message: { tool_call_id: string }) => message.tool_call_id.startsWith("read-")).at(-1);
       const completed = latestRead ? Number(String(latestRead.tool_call_id).slice(5)) : executedIds.size;
+      if (scenario === "continue-110-rounds" && envelope.workingState.revision === 26) {
+        return { role: "assistant", content: "", tool_calls: [{
+          id: "invalid-proposal", type: "function", function: { name: "a008_update_execution", arguments: JSON.stringify({
+            expectedRevision: 26, nextAction: "Discard this change", notes: [], removeKeys: [], releaseImages: [],
+            projectFindings: ["The evidence file was readable.", "The file belongs to this project."],
+          }) },
+        }] };
+      }
+      if (last?.tool_call_id === "invalid-proposal") {
+        const feedback = JSON.parse(last.content);
+        assert.equal(feedback.status, "failed");
+        assert.match(feedback.error, /projectFindings.*scope/);
+        assert.notEqual(envelope.workingState.nextAction, "Discard this change");
+        assert.equal(envelope.workingState.revision, 27);
+        return { role: "assistant", content: "", tool_calls: [{
+          id: "corrected-proposal", type: "function", function: { name: "a008_update_execution", arguments: JSON.stringify({
+            expectedRevision: 27, nextAction: "Continue the test", removeKeys: [], releaseImages: [], releaseEvidence: [], newIntent: "",
+            notes: [{ key: "readable", kind: "finding", scope: "task", text: "The evidence file was readable.", sourceRefs: ["round-25"] }],
+          }) },
+        }] };
+      }
+      if (last?.tool_call_id === "corrected-proposal") {
+        assert.equal(JSON.parse(last.content).status, "completed");
+        assert.equal(envelope.workingState.candidateNotes[0].scope, "task");
+        correctedUpdate = true;
+      }
       if (completed > 0 && completed % 25 === 0) t.diagnostic(`Completed round ${completed}; replacement ${crashed}; wire bytes ${mainRequestBytes.at(-1)}`);
       if (completed === crashAfter && !crashed) {
         crashed = true;
@@ -230,6 +257,10 @@ for (const scenario of ["continue-110-rounds", "workspace-mutation", "missing-wo
           const identity = store.sessionIdentity(scope, sessionId)!;
           assert.notEqual(identity.processId, beforePid); assert.notEqual(identity.instanceId, beforeInstance);
           assert.equal(run.leaseGeneration, 2); assert.equal(run.status, "succeeded");
+          assert.ok(correctedUpdate);
+          const activity = store.readActivity(scope, run.id)?.tools;
+          assert.equal(activity?.find(tool => tool.id === "invalid-proposal")?.status, "failed");
+          assert.equal(activity?.find(tool => tool.id === "corrected-proposal")?.status, "completed");
           assert.equal(executedIds.size, 110); assert.ok(checkpoints >= 100); assert.equal(runtimeIds.length, 1);
           assert.equal(store.readActivity(scope, run.id)?.tools.filter(tool => tool.title === "read_file").length, 110);
           assert.equal(store.getConversation(scope, sessionId).messages.filter(message => message.role === "assistant").length, 1);

@@ -1,5 +1,12 @@
 # Current Status — A008
 
+## A008-0236 — SDEA proposal correction, 2026-12-12
+
+SDEA now accepts scope directly on each note. Rejected proposals produce a
+correctable tool result within the same turn. The local host fixture reproduced
+the revision 26 failure, accepted a correction and completed 110 reads across
+process loss. [Results and limits](handoffs/A008-0236.md).
+
 ## A008-0235 — SDEA local branch, 2026-12-12
 
 New runtime turns use an independent task database, selective working state,

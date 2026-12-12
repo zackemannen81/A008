@@ -1,5 +1,15 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### Tillämpningsområde per anteckning, A008-0236
+
+Varje SDEA-anteckning har eget `scope`. Värdet `task` håller den inom
+uppdraget. Värdet `project` tillåter att en observation av typen `finding`
+går till den befintliga slutanalysen om alla angivna ursprungliga verktygsresultat
+lyckades. En återläsning av evidens ger ingen ny verifiering. Motorn kopplar
+själv ihop text, tillämpningsområde och underlag. En avvisad uppdatering kan
+rättas under samma körning och ger ingen ny projektkunskap. Se
+[verktygskontraktet](SYSTEMDOC.md).
+
 ### SDEA på den separata grenen, A008-0235, 2026-12-12
 
 [ADR 0069](adr/0069-sdea-execution.md) och [SYSTEMDOC](SYSTEMDOC.md) gäller

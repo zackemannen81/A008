@@ -507,9 +507,9 @@ export class ModelToolSession {
     return {
       definitions: [...this.#tools.values()].map((tool) => tool.definition),
       maximumCalls: budgets.maximumToolCalls,
-      recordSelection: async (call: ChatToolCall, result: string) => {
+      recordSelection: async (call: ChatToolCall, result: string, status = "completed") => {
         await approval.update({ id: call.id, name: call.name, input: call.arguments, cwd: this.#cwd, status: "pending" });
-        await approval.update({ id: call.id, name: call.name, input: call.arguments, cwd: this.#cwd, status: "completed", output: result });
+        await approval.update({ id: call.id, name: call.name, input: call.arguments, cwd: this.#cwd, status, output: result });
       },
       execute: async (call, callSignal, onImages) =>
         this.#execute(call, budgets, approval, callSignal ?? signal, onImages),
