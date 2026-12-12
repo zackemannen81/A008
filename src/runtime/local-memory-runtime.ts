@@ -91,6 +91,8 @@ import {
   IMAGE_WEBP,
 } from "../ingest/types.js";
 import { prepareVisionImage } from "./vision-image.js";
+import { SdeaStore, sdeaPath } from "../core/sdea-store.js";
+import { runtimeWorkingContext } from "../core/runtime-tool-context.js";
 import { MemoryAwareChatSession } from "../orchestration/memory-aware-chat-session.js";
 import type { MemoryReadPort } from "../orchestration/memory-aware-chat-session.js";
 import {
@@ -201,6 +203,7 @@ export interface SourceIngestOutcome {
 }
 
 export interface LocalMemoryRuntimeOptions {
+  readonly workingDatabase?: string;
   /** Session children borrow cognition from the host and never open its database. */
   readonly remoteMemory?: (conversationId: ConversationId) => {
     readonly reader: MemoryReadPort;
@@ -803,7 +806,7 @@ export class LocalMemorySession {
     }
     this.#turnActive = true;
     const traceId = randomUUID();
-    const taskId = this.#identityFactory.create("task");
+    let taskId = this.#identityFactory.create("task");
     try {
       return await this.#runtime.preferences.run(() =>
         withTraceId(traceId, async () => {
@@ -813,6 +816,8 @@ export class LocalMemorySession {
                 this.#runtime.preferences.current.budgets,
               )
             : options.tools;
+          const resume=tools?.durableWorkingContext?.recovery?.resume??tools?.continuation?.recovery?.resume;
+          if(resume?.sdeaTask)taskId=parseRuntimeId(resume.sdeaTask,"task");
           const turn = this.#runtime.createTurn(
             this.#chat,
             this.conversationId,
@@ -844,20 +849,24 @@ export class LocalMemorySession {
                   ...(options.onDelta === undefined
                     ? {}
                     : { onDelta: options.onDelta }),
-                  ...(tools === undefined ? {} : { tools }),
+                  ...(tools === undefined ? {} : { tools:resume || tools.workingContext?.stateDrivenEnabled?tools:{...tools,workingContext:{...runtimeWorkingContext(this.#runtime.preferences.current.budgets),preselected:true}} }),
                 },
               )
               .finally(() => this.#persist());
             await this.#runtime.tracer.flush();
             const answer = verifiedFinalAnswer(memoryResult.completion);
-            let postOutput = await turn.coordinator.process(
+            const {sdea}=memoryResult;
+            const eligible=sdea?.finish(answer)??true;
+            if(eligible && sdea)sdea.store.claim(sdea.run);
+            let postOutput:PostOutputMemoryResult = !eligible ? {status:"staging_failed",error:Error("SDEA has unresolved blockers or failed dependencies")} : await turn.coordinator.process(
               {
                 taskId,
                 message,
                 answer,
+                ...(sdea?.findings.length?{workingFindings:sdea.findings}:{}),
                 ...(memoryResult.completion.memoryUsage === undefined ? {} : { runtimeUsage: memoryResult.completion.memoryUsage }),
                 retrievedContext:
-                  memoryResult.memory.projection.projection.items,
+                  sdea?.items??memoryResult.memory.projection.projection.items,
                 applicabilityScopes: [...LOCAL_MEMORY_SCOPES],
               },
               options.signal === undefined ? {} : { signal: options.signal },
@@ -868,6 +877,7 @@ export class LocalMemorySession {
                 options.signal === undefined ? {} : { signal: options.signal },
               );
             }
+            if(eligible && sdea)sdea.store.settle(sdea.run,postOutput.status==='completed');
             emitCommitTrace(
               this.#runtime.tracer,
               this.#runtime.surface,
@@ -931,6 +941,8 @@ export class LocalMemoryRuntime {
   readonly projectId: ProjectId;
   readonly agentId: AgentId;
   readonly sqlitePath: string;
+  readonly workingDatabase: string;
+  readonly #sdeaStore: SdeaStore;
   readonly workingDirectory: string;
   readonly tracer: DebugTraceObserver;
   readonly #knowledge: SqliteKnowledgeContextHandle | undefined;
@@ -954,6 +966,7 @@ export class LocalMemoryRuntime {
     readonly projectId: ProjectId;
     readonly agentId: AgentId;
     readonly sqlitePath: string;
+    readonly workingDatabase: string;
     readonly workingDirectory: string;
     readonly tracer: DebugTraceObserver;
     readonly knowledge: SqliteKnowledgeContextHandle | undefined;
@@ -976,6 +989,8 @@ export class LocalMemoryRuntime {
     this.projectId = options.projectId;
     this.agentId = options.agentId;
     this.sqlitePath = options.sqlitePath;
+    this.workingDatabase=options.workingDatabase;
+    this.#sdeaStore=new SdeaStore(this.workingDatabase);
     this.workingDirectory = options.workingDirectory;
     this.tracer = options.tracer;
     this.#knowledge = options.knowledge;
@@ -1015,6 +1030,20 @@ export class LocalMemoryRuntime {
       conversationId,
       workspace,
     ).coordinator;
+  }
+
+  /** Explicit retry for known failed closes. An interrupted or uncertain commit
+   * stays fenced. This entry point never starts a chat execution or dispatches tools. */
+  async retrySdeaMemory(conversationId:ConversationId, taskId:RuntimeTaskId, model:string,signal?:AbortSignal):Promise<PostOutputMemoryResult>{
+    if(this.#closed || this.#remoteMemory)throw Error("Requires the local semantic owner");
+    const store=this.#sdeaStore;
+    const {run,...input}=store.pending(this.projectId,conversationId,taskId);
+    const coordinator=this.memoryCoordinator(conversationId,model);
+    signal?.throwIfAborted();
+    store.claim(run);
+    const result=await coordinator.process({...input,taskId},signal?{signal}:{});
+    store.settle(run,result.status==="completed");
+    return result;
   }
 
   sharedMemoryCapabilities(): SharedMemoryCapabilities {
@@ -1281,6 +1310,7 @@ export class LocalMemoryRuntime {
             }),
           );
     const memoryAware = new MemoryAwareChatSession({
+      sdeaStore:this.#sdeaStore,
       chat: chatSession,
       memoryReader: remote?.reader ?? this.#createReader(limits),
       context: {
@@ -1546,6 +1576,7 @@ export class LocalMemoryRuntime {
       return;
     }
     this.#closed = true;
+    this.#sdeaStore.close();
     this.#conversationStore.close();
     this.#knowledge?.close();
     void this.tracer.close();
@@ -1794,6 +1825,7 @@ function createRuntime(options: LocalMemoryRuntimeOptions): LocalMemoryRuntime {
     projectId,
     agentId,
     sqlitePath: config.sqlitePath,
+    workingDatabase: options.workingDatabase??sdeaPath(config.sqlitePath),
     workingDirectory: resolve(options.workingDirectory ?? process.cwd()),
     tracer,
     knowledge,

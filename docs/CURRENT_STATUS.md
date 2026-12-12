@@ -1,5 +1,23 @@
 # Current Status — A008
 
+## A008-0236 — SDEA proposal correction, 2026-12-12
+
+SDEA now accepts scope directly on each note. Rejected proposals produce a
+correctable tool result within the same turn. The local host fixture reproduced
+the revision 26 failure, accepted a correction and completed 110 reads across
+process loss. [Results and limits](handoffs/A008-0236.md).
+
+## A008-0235 — SDEA local branch, 2026-12-12
+
+New runtime turns use an independent task database, selective working state,
+readable knowledge and explicit final semantic intake. Retrieval and long-term
+storage retain their existing owners. A simulated provider and real local host
+proved 110 tool rounds across a session-process loss. The branch has outstanding
+baseline test failures. Live provider acceptance, cost comparison, unresolved
+delivery reconciliation and evidence retention policy remain open.
+[Handoff](handoffs/A008-0235.md) · [Decision](adr/0069-sdea-execution.md).
+Older entries below describe their respective checkpoints.
+
 ## A008-0234 — runtime information continuity (local benchmark candidate)
 
 Local branch fixes loss of recent dialogue and completed tool results under the

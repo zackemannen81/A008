@@ -34,6 +34,7 @@ export interface DialogueAnalyzerInput {
   };
   readonly userMessage: string;
   readonly responseText: string;
+  readonly workingFindings?: readonly string[];
 }
 
 /**
@@ -274,6 +275,7 @@ export interface PostOutputKnowledgeIntakeOptions {
 }
 
 export interface StageDialogueKnowledgeInput {
+  readonly workingFindings?: readonly string[];
   readonly runtimeUsage?: import("../core/memory-usage.js").MemoryUsageSnapshot;
   readonly kind?: "dialogue";
   readonly taskId: RuntimeTaskId;
@@ -517,6 +519,7 @@ function normalizedRetrievedContext(
   values: readonly ContextKnowledgeItem[] | undefined,
 ): ContextKnowledgeItem[] {
   return (values ?? []).map((item, index) => ({
+    ...(item.label===undefined?{}:{label:nonEmpty(item.label,'retrieved knowledge label')}),
     id: nonEmpty(item.id, `retrievedContext item ${index + 1} id`),
     ...(item.semanticAddress === undefined
       ? {}
@@ -708,6 +711,7 @@ export class PostOutputKnowledgeIntake {
             },
             userMessage: nonEmpty(input.message, "message"),
             responseText: nonEmpty(input.answer, "answer"),
+            ...(input.workingFindings?.length?{workingFindings:normalizedStrings(input.workingFindings,"SDEA project findings",16)}:{}),
           };
 
     const untrusted: unknown = await this.#analyzer.analyze(
@@ -1092,7 +1096,9 @@ export class PostOutputKnowledgeIntake {
           ? analyzerInput.locator
           : analyzerInput.userMessage,
       ...(analyzerInput.kind === "dialogue"
-        ? { answerMessage: analyzerInput.responseText }
+        ? { answerMessage: analyzerInput.workingFindings?.length
+            ? analyzerInput.responseText+"\n\nAssistant observations during this task: "+JSON.stringify(analyzerInput.workingFindings)
+            : analyzerInput.responseText }
         : {}),
       proposals,
       reinforcements,

@@ -1,5 +1,39 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### Tillämpningsområde per anteckning, A008-0236
+
+Varje SDEA-anteckning har eget `scope`. Värdet `task` håller den inom
+uppdraget. Värdet `project` tillåter att en observation av typen `finding`
+går till den befintliga slutanalysen om alla angivna ursprungliga verktygsresultat
+lyckades. En återläsning av evidens ger ingen ny verifiering. Motorn kopplar
+själv ihop text, tillämpningsområde och underlag. En avvisad uppdatering kan
+rättas under samma körning och ger ingen ny projektkunskap. Se
+[verktygskontraktet](SYSTEMDOC.md).
+
+### SDEA på den separata grenen, A008-0235, 2026-12-12
+
+[ADR 0069](adr/0069-sdea-execution.md) och [SYSTEMDOC](SYSTEMDOC.md) gäller
+före äldre beskrivningar av exekvering och arbetsminne på den här grenen.
+En egen SQLite-databas lagrar uppdragets grund, revisionshistorik, resultat,
+åtgärdskvitton och hämtade underlag. Arbetsminnets livslängd ger ingen ny
+rätt till delning. Den semantiska databasen med schema 5 är fortsatt ägare
+av kunskap, klassificering, typ, domäner, scope, taggar, relationer, RAG,
+severity, strength, recall, decay och aktivt eller vilande minne.
+Befintliga begränsningar i dessa funktioner gäller fortfarande.
+
+Samma läsare hämtar kunskap vid start och vid ett nytt informationsbehov
+inom uppdraget. Jämförelsen normaliserar Unicode, blanksteg och skiftläge.
+Grundurvalet, aktuellt urval och använda poster följer med. Övriga urval
+finns kvar lokalt. En återstart återanvänder sparade underlag.
+
+Arbetsmodellen och extraktorn får påståenden i klartext med relevanta
+villkor, historik och källor. Identiteter, tekniska adresser och bindningar
+stannar i motorn. En position avser bara den lista som modellen just såg.
+En visad post räknas inte som använd. Motbevisade poster undantas från
+förstärkning. Slutanalysen får ursprungsfrågan, svaret, aktuella poster och
+uttryckligen föreslagna återanvändbara fynd. Hypoteser och arbetsanteckningar
+görs inte automatiskt till projektkunskap. Se [överlämning](handoffs/A008-0235.md).
+
 ### Aktuell målbild — 2026-12-11
 
 [MEMORY_TARGET.md](MEMORY_TARGET.md) är det normativa kapitlet för ägarens
@@ -11,8 +45,8 @@ hittas direkt eller associativt och användning kan ske under hela körningen.
 Äldre förenklade exempel nedan ska läsas med dessa preciseringar.
 
 [Schemaförslaget](concepts_sandbox/A008-0232_memory-schema-proposal.md) är Proposed
-och inväntar ägargranskning. Målbild är inte implementerat beteende; schema 5 och
-nuvarande runtime är oförändrade. Funktionskrav här innebär inte att dagens
+i originaldokumentet. Se A008-0233 i CURRENT_STATUS för senare beslut.
+Schema 5 används för semantisk lagring även med SDEA. Funktionskrav här innebär inte att dagens
 fysiska tabellrepresentation måste bevaras i en framtida godkänd implementation.
 
 ### Persistence boundary (ADR 0066, A008-0231, 2026-12-10)

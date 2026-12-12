@@ -35,6 +35,8 @@ export interface PostOutputKnowledgeStager {
 export interface RelationBatchCommitInput {
   readonly batch: StagedKnowledgeBatch;
   readonly startProposalIndex: number;
+  /** A batch-capable owner can apply usage in the same synchronous transaction. */
+  readonly acceptUsage?: (records:readonly PostOutputMemoryReinforcementRecord[])=>void;
 }
 
 export type RelationBatchCommitStep =
@@ -628,6 +630,7 @@ function stagingInput(
     taskId,
     message: nonEmpty(input.message, "message"),
     answer: nonEmpty(input.answer, "answer"),
+    ...(input.workingFindings?.length?{workingFindings:[...input.workingFindings]}:{}),
     ...(input.retrievedContext === undefined
       ? {}
       : { retrievedContext: structuredClone(input.retrievedContext) }),
@@ -746,9 +749,10 @@ export class PostOutputMemoryCoordinator {
   ): Promise<PostOutputMemoryResult> {
     const records = priorRecords.map(copyRecord);
     const skipped: SkippedPostOutputProposal[] = [];
+    let appliedUsage:readonly PostOutputMemoryReinforcementRecord[]|undefined;
     const complete = async (): Promise<PostOutputMemoryResult> => {
-      let reinforcementRecords: readonly PostOutputMemoryReinforcementRecord[] = [];
-    if ((batch.reinforcements ?? []).length > 0 || (batch.runtimeUsage?.entries.length ?? 0) > 0) {
+      let reinforcementRecords: readonly PostOutputMemoryReinforcementRecord[] = appliedUsage??[];
+    if (!appliedUsage && ((batch.reinforcements ?? []).length > 0 || (batch.runtimeUsage?.entries.length ?? 0) > 0)) {
       if (this.#committer.commitReinforcements === undefined) {
         return {
           status: "commit_failed",
@@ -803,7 +807,8 @@ export class PostOutputMemoryCoordinator {
       let steps: readonly RelationBatchCommitStep[];
       try {
         steps = await this.#committer.commitBatch(
-          { batch: validatedBatch(batch), startProposalIndex: startIndex },
+          { batch: validatedBatch(batch), startProposalIndex: startIndex,
+            ...(batch.runtimeUsage ? {acceptUsage:records=>{appliedUsage=records}}:{}) },
           context.signal === undefined ? {} : { signal: context.signal },
         );
       } catch (error) {

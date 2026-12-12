@@ -75,7 +75,7 @@ function instruction(request: Pick<ChatRequest, "messages">): string {
   );
   assert.equal(system.length, 1);
   // These tests own the configured instruction snapshot, not ephemeral scope data.
-  return system[0]!.content.split("\n\nCurrent scope (")[0]!;
+  return system[0]!.content.split("\n\nSDEA working state")[0]!.split("\n\nCurrent scope (")[0]!;
 }
 function assertGlobalInstruction(
   request: Pick<ChatRequest, "messages">,
@@ -350,7 +350,7 @@ test("Instructions inline fields render in the system role and never enter the u
     assert.deepEqual(Object.keys(user).sort(), [
       "message",
       "retrievedContext",
-      "version",
+      "workingState",
     ]);
     assert.equal(user.message, "Template question");
     assert.equal(JSON.stringify(user).includes("provider_model"), false);

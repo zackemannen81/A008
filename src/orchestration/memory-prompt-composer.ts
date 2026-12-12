@@ -28,6 +28,7 @@ export class DeterministicMemoryPromptComposer implements MemoryPromptComposer {
     const message = nonEmpty(originalMessage, "Original message");
     const items = contextItemsForWorker(projection.projection.items);
     for (const [index, item] of items.entries()) {
+      nonEmpty(projection.projection.items[index]?.id??"", "Internal retrieval identity");
       nonEmpty(item.label, `Projected memory item ${index + 1} label`);
     }
     return {

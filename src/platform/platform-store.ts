@@ -1202,6 +1202,8 @@ export class PlatformStore {
       const priorRecovery = previousJournal ? JSON.parse(previousJournal.recovery_json) as RunContinuationRecovery : undefined;
       if (!!priorRecovery?.operational !== !!recovery?.operational && priorRecovery)
         throw new PlatformStoreError("REVISION_CONFLICT", "Cannot switch execution format within a run");
+      if (priorRecovery && priorRecovery.sdeaTask !== recovery?.sdeaTask)
+        throw new PlatformStoreError("REVISION_CONFLICT", "Cannot change SDEA turn identity");
       if (recovery?.operational) {
         if (priorRecovery?.operational && priorRecovery.operational.retainCompleteRounds !== recovery.operational.retainCompleteRounds)
           throw new PlatformStoreError("REVISION_CONFLICT", "Cannot switch operational retention policy within a run");

@@ -64,7 +64,7 @@ export type ChatWireMessage =
     };
 export interface ChatTools {
   /** Record runtime-only selection in the existing raw tool evidence stream. */
-  readonly recordSelection?: (call: ChatToolCall, result: string) => Promise<void>;
+  readonly recordSelection?: (call: ChatToolCall, result: string, status?: "completed" | "failed") => Promise<void>;
   /** Product runtime: compact catalog, demand-loaded schemas and completed work. */
   readonly durableWorkingContext?: {
     readonly persist: (input: import("./chat-continuation.js").RunContinuationCheckpointWrite) => Promise<void>;
@@ -78,6 +78,7 @@ export interface ChatTools {
     /** Stateful, self-contained run working document. */
     readonly workflowEnabled?: boolean;
     readonly stateDrivenEnabled?: boolean;
+    readonly preselected?: boolean;
   };
   readonly definitions: readonly ChatToolDefinition[];
   readonly maximumCalls: number;

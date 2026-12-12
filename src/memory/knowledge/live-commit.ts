@@ -122,6 +122,10 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
     batch: StagedKnowledgeBatch,
     operation: SemanticOperationContext = {},
   ): Promise<readonly PostOutputMemoryReinforcementRecord[]> {
+    return this.#reinforce(batch,operation);
+  }
+
+  #reinforce(batch: StagedKnowledgeBatch, operation: SemanticOperationContext):readonly PostOutputMemoryReinforcementRecord[]{
     operation.signal?.throwIfAborted();
     if (batch.origin.kind !== "dialogue") {
       if ((batch.reinforcements ?? []).length > 0) {
@@ -167,11 +171,11 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
     );
   }
 
-  async #commitInternal(
+  #commitInternal(
     input: RelationCommitInput,
     operation: SemanticOperationContext = {},
     preclassifiedDecision?: RelationClassifierDecision,
-  ): Promise<RelationGatedCommitResult> {
+  ): Promise<RelationGatedCommitResult> | RelationGatedCommitResult {
     operation.signal?.throwIfAborted();
     input = structuredClone(input);
     const staged = input.batch.proposals[input.proposalIndex];
@@ -306,12 +310,7 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
       candidates,
     };
     const serialized = serializeRelationClassifierInput(classifierInput);
-    const classifierDecision =
-      preclassifiedDecision ??
-      (await this.#classifier.classify(
-        structuredClone(classifierInput),
-        operation,
-      ));
+    const apply=(classifierDecision:RelationClassifierDecision):RelationGatedCommitResult=>{
     operation.signal?.throwIfAborted();
     if (
       !classifierDecision ||
@@ -788,6 +787,9 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
         index: { status: "not_required" },
       };
     });
+    };
+    return preclassifiedDecision ? apply(preclassifiedDecision) :
+      this.#classifier.classify(structuredClone(classifierInput),operation).then(apply);
   }
 
   async commitBatch(
@@ -1082,6 +1084,10 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
         ...(associations === undefined ? {} : { associations }),
       };
     };
+    // Never hold a SQLite transaction while the classifier is running.
+    const applyBatch=()=>{
+    if(input.acceptUsage && JSON.stringify(initialClaims)!==JSON.stringify(this.#context.evidence.listClaims().filter(c=>this.#inWorkspace(c.label))))
+      throw Error("Knowledge changed during SDEA classification");
     const steps: RelationBatchCommitStep[] = [];
     const batchMeasuredUnits = this.#measurer.measure(serializedBatchInput);
     for (let offset = 0; offset < validated.length; offset += 1) {
@@ -1092,11 +1098,12 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
       );
       try {
         const translated = translateDecision(batchDecision);
-        const result = await this.#commitInternal(
+        const result = this.#commitInternal(
           { batch, proposalIndex },
           operation,
           translated,
         );
+        if(result instanceof Promise)throw Error("A preclassified operation must be synchronous");
         const decorated: RelationGatedCommitResult = {
           ...result,
           evidence: {
@@ -1131,11 +1138,15 @@ export class KnowledgeEngineCommit implements StagedProposalCommitter {
           proposalClaimIds.set(batchDecision.proposalHandle, claimId);
         }
       } catch (error) {
+        if(input.acceptUsage)throw error;
         steps.push({ proposalIndex, error });
         if (!isDeterministicBatchCommitFailure(error)) break;
       }
     }
+    if(input.acceptUsage)input.acceptUsage(this.#reinforce(batch,operation));
     return steps;
+    };
+    return input.acceptUsage ? atomicKnowledge(this.#context,applyBatch) : applyBatch();
   }
 
   #reusedClaimResult(

@@ -113,7 +113,7 @@ function projection(items = 1): ProjectionResult {
   };
 }
 
-test("memory prompt exposes bounded semantic identity while stripping runtime control fields", () => {
+test("memory prompt exposes readable assertions and keeps identity internal", () => {
   const prompt = new DeterministicMemoryPromptComposer().compose(
     projection(),
     "Hur fungerar minnet?",
@@ -128,12 +128,11 @@ test("memory prompt exposes bounded semantic identity while stripping runtime co
   assert.equal(envelope.message, "Hur fungerar minnet?");
   assert.deepEqual(envelope.retrievedContext.items, [
     {
-      id: "knowledge-private-0",
       label: "Use SQLite locally.",
     },
   ]);
   assert.equal(prompt.userEnvelope.includes("A008_v1_"), false);
-  assert.equal(prompt.userEnvelope.includes("knowledge-private-0"), true);
+  assert.equal(prompt.userEnvelope.includes("knowledge-private-0"), false);
   assert.equal(
     prompt.userEnvelope.includes("CONTROL_PLANE_SERIALIZATION_MUST_NOT_LEAK"),
     false,

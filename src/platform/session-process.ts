@@ -23,6 +23,7 @@ export interface SessionProcessIdentity {
   readonly state: "running" | "stopped";
 }
 export interface SessionProcessStart {
+  workingDatabase?: string;
   sessionId: string;
   workspaceId: string;
   cwd: string;
@@ -191,6 +192,7 @@ export class SessionProcess {
           sessionId: input.sessionId,
           workspaceId: input.workspaceId,
           cwd: input.cwd,
+          workingDatabase:input.workingDatabase??input.runtime.workingDatabase,
           projectRoot: input.projectRoot,
           projectId: input.projectId,
         },

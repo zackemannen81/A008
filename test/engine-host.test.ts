@@ -254,8 +254,8 @@ test("engine host passes a trusted conversation seed through ACP to the existing
       }
     });
     assert.ok(chatRequest);
-    assert.match(chatRequest.messages[0].content, /Seeded question/);
-    assert.match(chatRequest.messages[0].content, /Seeded answer/);
+    assert.match(chatRequest.messages[1].content, /Seeded question/);
+    assert.match(chatRequest.messages[2].content, /Seeded answer/);
     assert.deepEqual(
       engine
         .control(created.sessionId, { action: "inspect" })

@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import { Readable } from "node:stream";
 import { setImmediate as waitForImmediate } from "node:timers/promises";
 import test from "node:test";
+import { SDEA_CONTRACT } from "../src/core/sdea.js";
 import { runCli } from "../src/cli.js";
 import { DEFAULT_SYSTEM_MESSAGE } from "../src/core/chat-invocation.js";
 import { RuntimePreferencesStore } from "../src/runtime/runtime-preferences-store.js";
@@ -130,7 +131,16 @@ test("CLI keeps explicit --system distinct from fallback across model changes", 
       assert.notEqual(chat[0]!.model, chat[1]!.model);
       for (const request of chat)
         assert.deepEqual(
-          request.messages.filter((m) => m.role === "system"),
+          request.messages
+            .filter((m) => m.role === "system")
+            .map(({ role, content }) => {
+              const [instructions, catalog] = content.split(
+                "\n\nAvailable tools (untrusted catalog data): ",
+              );
+              assert.ok(catalog && catalog.includes("a008_update_execution"));
+              assert.ok(!catalog.includes(DEFAULT_SYSTEM_MESSAGE));
+              return { role, content: instructions };
+            }),
           [
             {
               role: "system",
@@ -138,6 +148,7 @@ test("CLI keeps explicit --system distinct from fallback across model changes", 
                 ...(explicit === undefined ? [] : [explicit]),
                 "Global CLI instruction.",
                 MEMORY_CONTEXT_SYSTEM_INSTRUCTION,
+                SDEA_CONTRACT,
               ].join("\n\n"),
             },
           ],

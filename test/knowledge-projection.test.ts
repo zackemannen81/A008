@@ -114,7 +114,7 @@ test("model envelope sends labels; identity and metadata stay internal", () => {
   assert.deepEqual(result.items[0]?.tags, ["private-tag"]);
   assert.deepEqual(contextItemsForModel(result.items), [
     {
-      label: "state:task",
+      label: "task — status = Complete",
     },
   ]);
   const serialized = serializeContextProjection({
@@ -213,7 +213,7 @@ test("latest applicable claim replaces older claim without turning into state", 
     },
   );
   assert.deepEqual(contextItemsForModel(result.items), [
-    { label: "new" },
+    { label: "Latest assertion" },
   ]);
 });
 

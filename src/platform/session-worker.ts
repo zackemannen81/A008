@@ -41,6 +41,7 @@ const rpc = new SessionIpc(
       const input = payload as {
         sessionId: string;
         cwd: string;
+        workingDatabase: string;
         projectRoot: string;
         projectId: string;
       };
@@ -57,6 +58,7 @@ const rpc = new SessionIpc(
       const runtime = createAcpRuntime({
         env: { ...process.env, A008_PROJECT_ID: input.projectId },
         cwd,
+        workingDatabase:input.workingDatabase,
         stderr: process.stderr,
         remoteMemory: (conversationId) => ({
           reader: {
