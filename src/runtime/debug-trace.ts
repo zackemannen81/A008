@@ -130,6 +130,7 @@ export function sdeaProjectionSizes(
     if (w?.format !== "sdea_v1" || !Number.isSafeInteger(w.revision)) return {};
     return {
       sdeaRevision: w.revision,
+      ...(Number.isSafeInteger(w.unchangedRounds) ? {unchangedRounds:w.unchangedRounds} : {}),
       envelopeBytes: Buffer.byteLength(content),
       retrievalBytes: bytes(retrievedContext),
       taskKnowledgeBytes: bytes(w.candidateNotes),

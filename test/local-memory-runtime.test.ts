@@ -1570,10 +1570,14 @@ test("SDEA v1 carries a grounded renewal lesson into a fresh conversation throug
     const snap = inspect(chat.conversationId);
     assert.ok(snap.state === "snapshot");
     assert.equal(snap.revision, 2);
+    assert.equal(snap.progress?.extraction,"accepted");
+    assert.equal(snap.progress?.fresh,1);
+    assert.equal(snap.progress?.unchangedRounds,0);
     assert.equal(snap.outcomes[0]?.expectedOutcome, "Find the adjustment clause");
     assert.equal(snap.outcomes[0]?.interpretation?.scope, "project");
     assert.equal(snap.outcomes[0]?.interpretation?.quote, quote);
     assert.equal(snap.outcomes[0]?.source, "round-1");
+    assert.equal(snap.outcomes[0]?.occurrences,1);
     assert.deepEqual(snap.rounds, [1]);
     assert.ok(!JSON.stringify(snap).includes("raw-only ".repeat(100)));
     const start = inspect(chat.conversationId, { task: snap.task, revision: 1 });

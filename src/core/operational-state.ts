@@ -1,3 +1,4 @@
+import { checkFailure } from "./sdea-checks.js";
 import { createHash } from "node:crypto";
 import {
   createStateEngine,
@@ -412,6 +413,14 @@ export function operationMatches(op: Operation, result: string): boolean {
   if (reportedStatus(result) !== "completed") return false;
   try {
     let value: unknown = JSON.parse(result);
+    if (
+      value &&
+      typeof value === "object" &&
+      "text" in value &&
+      typeof value.text === "string" &&
+      checkFailure(op.tool, value.text)
+    )
+      return false;
     for (const key of op.pointer === ""
       ? []
       : op.pointer

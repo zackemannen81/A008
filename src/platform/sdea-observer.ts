@@ -98,12 +98,12 @@ export function inspectWorkingMemory(
         .get(run, revision) as { seq: number; retrieval: string };
       const items = (JSON.parse(latestRead.retrieval) as Retrieval).memory
         .projection.projection.items;
-      const results = row.evidence
-        ? observations(
-            JSON.parse(row.evidence) as RunToolInteraction,
-            head.intent,
-          )
-        : [];
+      const round = row.evidence
+        ? (JSON.parse(row.evidence) as RunToolInteraction)
+        : undefined;
+      const results = round ? observations(round, head.intent) : [];
+      const progress = head.progress;
+      const historical = new Set(progress?.historicalNotes);
       limited ||=
         results.length > 32 || notes.length > 100 || items.length > 60;
       return {
@@ -116,7 +116,26 @@ export function inspectWorkingMemory(
         latest,
         status,
         intent: clip(head.intent, 4000),
-        nextAction,
+        nextAction: clip(progress?.guidance ?? nextAction),
+        ...(progress
+          ? {
+              progress: {
+                fresh: progress.fresh,
+                repeated: progress.repeated,
+                unchangedRounds: progress.unchangedRounds,
+                invalidated: progress.invalidated,
+                reasons: progress.reasons,
+                consumed: progress.consumed,
+                ...(progress.check ? { check: progress.check } : {}),
+                ...(round?.extraction
+                  ? {
+                      extraction: round.extraction.status,
+                      rejected: [...new Set(round.extraction.rejected)],
+                    }
+                  : {}),
+              },
+            }
+          : {}),
         operations: operations.map(({ id, status }) => ({ id, status })),
         pending,
         rejections,
@@ -132,6 +151,7 @@ export function inspectWorkingMemory(
         noteCount: notes.length,
         notes: notes.slice(0, 100).map((n) => ({
           key: n.key,
+          ...(progress ? { historical: historical.has(n.key) } : {}),
           kind: n.kind,
           text: clip(n.text),
           sources: n.sourceRefs.map(alias),
@@ -158,17 +178,26 @@ export function inspectWorkingMemory(
             .slice(0, 12)
             .map((s) => clip(s, 80)),
         })),
-        outcomes: results.slice(0, 32).map((o) => {
+        outcomes: results.slice(0, 32).map((o, index) => {
           const { interpretation, ...source } = o;
           const p = projectOutcome(source, false);
           return {
             source: p.source,
+            ...(progress?.occurrences?.[index]
+              ? { occurrences: progress.occurrences[index] }
+              : {}),
+            ...(p.receiptStatus ? { receiptStatus: p.receiptStatus } : {}),
             action: clip(p.action, 300),
             status: o.pending ? "pending" : p.status,
             ...(interpretation ? { interpretation } : {}),
             intent: clip(p.intent, 400),
             expectedOutcome: clip(p.expectedOutcome, 400),
-            actualOutcome: clip(p.actualOutcome, 600),
+            actualOutcome: clip(
+              p.checkFailure?.includes(" · ")
+                ? p.checkFailure
+                : p.actualOutcome,
+              600,
+            ),
           };
         }),
       };

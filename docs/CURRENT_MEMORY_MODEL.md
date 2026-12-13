@@ -1,5 +1,18 @@
 # A008 — Knowledge, State, Memory & Context Model
 
+### SDEA v1.1 — A008-0239, 2026-12-13
+
+Ett resultat kan besvara flera frågor. Upprepade läsningar med samma innehåll
+och täckning delar plats i projektionen. Originalen finns kvar. Vid ny
+filläsning kan en anteckning få en ny källa om samma sökväg, version, utsnitt
+och resultat bekräftas. Att läsa om en sparad observation räcker inte.
+Kända läskommandon behåller källornas aktualitet. Okända kommandon kan
+fortfarande kräva bred omprövning. Ett lyckat processavslut med en uttryckligt
+misslyckad kontroll ger inget lyckat underlag för projektfynd.
+
+Arbetsminnets räknare avser observationer och förändringar inom uppgiften.
+De påverkar varken recall, strength eller decay. Se [ADR 0072](adr/0072-sdea-progress.md).
+
 ### Observation i Memory, A008-0238, 2026-12-13
 
 Lagrade poster, en sparad SDEA-revision och ett faktiskt modellkuvert kan

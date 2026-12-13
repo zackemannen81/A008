@@ -22,6 +22,7 @@ export interface Base {
   authority: string;
 }
 export interface Head {
+  progress?: import("./sdea-progress.js").Progress;
   snapshot: OperationalSnapshot;
   intent: string;
   // References point to immutable round evidence, never to a prior request.

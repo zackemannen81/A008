@@ -1060,6 +1060,26 @@ html[data-a008-theme="cyberpunk"] .memory-cluster circle {
   margin-bottom: 1rem;
   border-inline-start: 3px solid var(--a008-accent);
 }
+.observer-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .75rem;
+  margin: 1rem 0;
+}
+.observer-metrics span {
+  border-block-start: 1px solid var(--a008-border);
+  padding-block-start: .55rem;
+  font-size: .88rem;
+}
+.observer-metrics b {
+  display: block;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--a008-accent);
+}
+.observer-metrics [data-alert="true"] b,
+.observer-warning { color: var(--a008-warning, var(--a008-fg)); font-weight: 600; }
+.observer-progress { overflow-wrap: anywhere; }
 .observer article {
   padding: 0.95rem 0;
   border-top: 1px solid var(--a008-border);

@@ -1,5 +1,11 @@
 # File Structure
 
+A008-0239 — [SDEA progress](adr/0072-sdea-progress.md)
+
+- `src/core/sdea-checks.ts` recognizes inspection commands and failure signals.
+- `src/core/sdea-progress.ts` plans evidence invalidation, repetition and guidance.
+- `src/core/sdea.ts` applies that plan at the revision boundary.
+
 A008-0238 — [Super Observer and SDEA inspection](adr/0071-sdea-observation.md)
 
 - `gui/public/super-observer.html` is the canonical standalone and embedded viewer.

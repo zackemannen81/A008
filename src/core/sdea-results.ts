@@ -1,4 +1,5 @@
 import type { ChatToolDefinition, ChatToolCall } from "./types.js";
+import { checkFailure, inspectionOnly } from "./sdea-checks.js";
 import { posix } from "node:path";
 import { z } from "zod";
 import type { RunToolInteraction } from "./chat-continuation.js";
@@ -120,9 +121,42 @@ const interpretation = z.strictObject({
 });
 export type Interpretation = z.infer<typeof interpretation>;
 export interface Extraction {
-  status: "accepted" | "invalid" | "unavailable";
+  status: "accepted" | "partial" | "invalid" | "unavailable" | "timeout";
+  rejected?: string[];
   findings: Interpretation[];
 }
+// Interpretation is optional. Bound the wait even for a transport that
+// acknowledges cancellation late. Never retry the underlying operation.
+export async function withinObservationBudget<T>(
+  parent: AbortSignal | undefined,
+  generate: (signal: AbortSignal) => Promise<T>,
+  ms = 15000,
+) {
+  const controller = new AbortController();
+  const signal = parent
+    ? AbortSignal.any([parent, controller.signal])
+    : controller.signal;
+  signal.throwIfAborted();
+  const timer = setTimeout(
+    () =>
+      controller.abort(
+        new DOMException("Observation timed out", "TimeoutError"),
+      ),
+    ms,
+  );
+  let onAbort: (() => void) | undefined;
+  const cancelled = new Promise<never>((_, reject) => {
+    onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  try {
+    return await Promise.race([cancelled, generate(signal)]);
+  } finally {
+    clearTimeout(timer);
+    if (onAbort) signal.removeEventListener("abort", onAbort);
+  }
+}
+
 export type ExtractRound = (input: string) => Promise<unknown>;
 
 function describe(result: ReturnType<typeof results>[number], purpose: string) {
@@ -169,6 +203,7 @@ function describe(result: ReturnType<typeof results>[number], purpose: string) {
     string(args.url);
   const target =
     path ||
+    (tool === "git" && Array.isArray(args.args) && args.args.join(" ")) ||
     string(args.query) ||
     string(args.command) ||
     string(args.cmd) ||
@@ -184,6 +219,7 @@ function describe(result: ReturnType<typeof results>[number], purpose: string) {
       posix.normalize(path.replaceAll("\\", "/"))
     : undefined;
   const read =
+    inspectionOnly(tool, args) ||
     [
       "read_file",
       "list_files",
@@ -218,16 +254,31 @@ function describe(result: ReturnType<typeof results>[number], purpose: string) {
     string(wrapper.text) ||
     string(wrapper.error) ||
     result.result;
+  const diagnostic = checkFailure(tool, body);
+  const status =
+    diagnostic && result.status === "completed"
+      ? ("failed" as const)
+      : result.status;
+  const reusable = read && status !== "unknown" && (!jobKey || terminal);
+  // Page limits and the worker's question do not change the returned page.
+  // Keep the path, actual offset, version, coverage and exact returned data.
+  const identity = { ...args };
+  if (reusable && !isMcp) {
+    delete identity.max_output_bytes;
+    if (tool === "read_file") {
+      delete identity.limit;
+      identity.offset ??= 0;
+      identity.path = resource;
+    }
+  }
   const fingerprint = digest({
     tool,
-    arguments: args,
-    status: result.status,
+    arguments: Object.entries(identity).sort(([a], [b]) => a.localeCompare(b)),
+    status,
     result:
-      read && terminal && result.status === "completed" && job.result != null
+      reusable && terminal && status === "completed" && job.result != null
         ? job.result
         : result.result,
-    purpose: string(meta.intent),
-    expected: string(meta.expectedOutcome),
   });
   const expectedOutcome = read
     ? "Read requested material"
@@ -241,6 +292,9 @@ function describe(result: ReturnType<typeof results>[number], purpose: string) {
     mutation,
     body,
     fingerprint,
+    reusable,
+    diagnostic,
+    receipt: result.status,
     jobKey,
     terminal,
     pending: receiptStatus(result.result) === "pending",
@@ -249,7 +303,7 @@ function describe(result: ReturnType<typeof results>[number], purpose: string) {
       240,
     ),
     intent: preview(string(meta.intent) || purpose, 240),
-    status: result.status,
+    status,
     sha256: string(data.sha256) || string(data.sha256After),
     version:
       string(data.sha256) ||
@@ -304,8 +358,8 @@ export async function interpretRound(
     o.status === "completed" &&
     o.tool !== READ_EVIDENCE &&
     o.tool !== EXECUTE_OPERATIONS &&
-    ((o.body.length > 4096 && !known.has(o.fingerprint)) ||
-      failures.has(o.action))
+    (!o.reusable || !known.has(o.fingerprint)) &&
+    (o.body.length > 4096 || failures.has(o.action))
       ? [
           {
             position: i + 1,
@@ -333,29 +387,42 @@ export async function interpretRound(
     );
     const checked = z
       .strictObject({
-        findings: z.array(interpretation).max(candidates.length),
+        findings: z.array(z.unknown()).max(candidates.length),
       })
       .safeParse(output);
-    if (checked.success) {
-      const seen = new Set<number>();
-      for (const f of checked.data.findings) {
-        const source = candidates.find((c) => c.position === f.position);
-        if (
-          !source ||
-          seen.has(f.position) ||
-          !source.content.includes(f.quote) ||
-          (source.partial && f.scope === "project")
-        )
-          return { status: "invalid", findings: [] };
-        seen.add(f.position);
+    if (!checked.success)
+      return { status: "invalid", rejected: ["batch format"], findings: [] };
+    const findings: Interpretation[] = [];
+    const rejected: string[] = [];
+    for (const raw of checked.data.findings) {
+      const parsed = interpretation.safeParse(raw);
+      if (!parsed.success) {
+        rejected.push("finding format");
+        continue;
       }
-      return { status: "accepted", findings: checked.data.findings };
+      const f = parsed.data;
+      const source = candidates.find((c) => c.position === f.position);
+      if (!source) rejected.push("unknown position");
+      else if (findings.some((item) => item.position === f.position))
+        rejected.push("duplicate position");
+      else if (!source.content.includes(f.quote))
+        rejected.push("quote mismatch");
+      else if (source.partial && f.scope === "project")
+        rejected.push("partial source");
+      else findings.push(f);
     }
-    return { status: "invalid", findings: [] };
-  } catch {
-    // The operation has already happened. Its native result must reach the
-    // worker even if the optional interpretation failed or exceeded budget.
-    return { status: "unavailable", findings: [] };
+    return rejected.length
+      ? { status: findings.length ? "partial" : "invalid", findings, rejected }
+      : { status: "accepted", findings };
+  } catch (error) {
+    // Always retain the native result even when optional interpretation fails.
+    return {
+      status:
+        error instanceof Error && error.name === "TimeoutError"
+          ? "timeout"
+          : "unavailable",
+      findings: [],
+    };
   }
 }
 
@@ -373,10 +440,17 @@ export function projectOutcome(
     action: o.action,
     expectedOutcome: o.expectedOutcome,
     status: o.status,
-    actualOutcome: covered
-      ? "Integrated into the linked task finding"
-      : (o.interpretation?.finding ??
-        preview(o.body.trim() || o.status, compact ? 96 : 360)),
+    ...(o.diagnostic
+      ? { receiptStatus: o.receipt, checkFailure: o.diagnostic }
+      : {}),
+    actualOutcome:
+      (o.diagnostic && !/^exit[:=]/i.test(o.diagnostic)
+        ? o.diagnostic
+        : undefined) ??
+      (covered
+        ? "Integrated into the linked task finding"
+        : (o.interpretation?.finding ??
+          preview(o.body.trim() || o.status, compact ? 96 : 360))),
     ...(o.interpretation && !covered
       ? {
           scope: o.interpretation.scope,

@@ -1,5 +1,14 @@
 # Current Status — A008
 
+## A008-0239 — SDEA v1.1 progress, 2026-12-13
+
+On `codex/sdea-v1` execution tracks read freshness, qualified check failures,
+repetition, expiring next actions and bounded interpretation. Memory → Runtime
+shows these signals per revision. In an offline 140-round reconstruction,
+history at revision 141 fell from 231 entries to 97. Ten of 19 notes still
+required review. Live model response to guidance is unverified.
+[Decision](adr/0072-sdea-progress.md) · [Verification](handoffs/A008-0239.md)
+
 ## A008-0238 — Super Observer and runtime inspection, 2026-12-13
 
 Memory now separates the persistent inventory, task snapshots and local trace

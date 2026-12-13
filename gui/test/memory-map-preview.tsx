@@ -95,6 +95,19 @@ window.fetch = async (input) => {
       revision,
       latest: 2,
       status: "running",
+      ...(revision === 2
+        ? {
+            progress: {
+              fresh: 1,
+              repeated: 0,
+              unchangedRounds: 0,
+              invalidated: 0,
+              consumed: true,
+              reasons: [],
+              extraction: "accepted",
+            },
+          }
+        : {}),
       nextAction: "Confirm the indexation date.",
       intent: "Review the supplier agreement",
       active: 1,

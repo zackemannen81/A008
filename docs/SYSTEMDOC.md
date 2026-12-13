@@ -1,5 +1,37 @@
 # System Document — aktuell implementation
 
+## A008-0239 — SDEA v1.1, 2026-12-13
+
+For fresh runs on this branch [ADR 0072](adr/0072-sdea-progress.md) refines
+the v1 description below. Restart the host on the new build and reload the GUI.
+Start a new task. There is no conversion of in-flight provider requests.
+
+**Memory → Runtime** displays the guidance sent in the working state, counts
+of new and repeated results in the selected round, consecutive rounds without
+change, newly historical observations, reasons for review and affected notes.
+It also shows the last tracked failed check and optional interpretation status.
+Older revisions without these fields retain their saved next action.
+
+- A new result, changed notes, operation state or information need resets the
+  unchanged-round counter. Administrative rounds can increment it. Two rounds
+  trigger a change-of-approach prompt and five prompt an alternative or blocker
+  report. The same negative diagnostic can recur across different command
+  output. Pending effects always need reconciliation first. Existing tool
+  budgets still apply. The model decides what to do next.
+- Explicit next actions expire after an external attempt unless a new update
+  accompanies it. Keep obligations in notes or operations. A completed receipt
+  with a negative check has separate `receiptStatus` and `checkFailure`.
+  Recognized examples include a nonzero named exit marker and a Git patch
+  failure. Shell output is untrusted and may be ambiguous or incomplete.
+- Only a known read is eligible for reuse. Repeat counts restart when a
+  dependency expires. A matching versioned physical read can renew the source
+  of an existing note. Distinct pages and all original calls stay accessible.
+- A well-formed extraction batch can return partial success. Each accepted
+  claim still requires its own valid position, scope and exact quote. Invalid,
+  unavailable or timed-out interpretation leaves the native group intact.
+  An unchanged known read does not trigger another optional extraction.
+  The local wait limit is 15 seconds and does not guarantee remote cancellation.
+
 ## A008-0238 — Memory and Super Observer, 2026-12-13
 
 **Memory → Runtime** reads the latest saved task of the selected durable chat.

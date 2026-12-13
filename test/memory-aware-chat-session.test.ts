@@ -1,6 +1,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { withinObservationBudget } from "../src/core/sdea-results.js";
+import { inspectionOnly } from "../src/core/sdea-checks.js";
 import { SdeaStore } from "../src/core/sdea-store.js";
 import { SdeaProposalError, SdeaTurn, sdeaTools } from "../src/core/sdea.js";
 import { runtimeWorkingContext } from "../src/core/runtime-tool-context.js";
@@ -1078,14 +1080,19 @@ function v1Fixture(
     extract,
   );
   async function step(
-    inputs: { name: string; path: string; result: unknown }[],
+    inputs: {
+      name: string;
+      path: string;
+      result: unknown;
+      args?: Record<string, unknown>;
+    }[],
     value = turn.head.snapshot.value,
   ) {
     const id = turn.run + ":" + turn.head.snapshot.revision;
-    const toolCalls = inputs.map(({ name, path }, i) => ({
+    const toolCalls = inputs.map(({ name, path, args }, i) => ({
       id: id + "-" + i,
       name,
-      arguments: JSON.stringify({ path }),
+      arguments: JSON.stringify(args ?? { path }),
     }));
     const round = {
       id,
@@ -1127,6 +1134,215 @@ function v1Fixture(
   }
   return { turn, step, note, store, base };
 }
+
+test("SDEA v1.1 preserves reads, retires attempted actions and exposes an inner failure across alternating checks", async (t) => {
+  const { turn, step, note, store, base } = v1Fixture(t);
+  const a = {
+    name: "read_file",
+    path: "series",
+    result: { status: "completed", text: "theme.patch" },
+  };
+  await step([a]);
+  await note("round-1", "series", "The series includes theme.patch.");
+  const select = { ...a, name: "a008_select_tools" };
+  await step([select]);
+  assert.equal(turn.project().nextAction, "Review remaining work");
+  await step([
+    { ...a, name: "git", args: { args: ["status", "--short", "--branch"] } },
+  ]);
+  assert.ok(turn.head.progress?.consumed);
+  assert.doesNotMatch(turn.project().nextAction, /Review remaining/);
+  const check = {
+    name: "exec_command",
+    path: "",
+    args: {
+      cmd: "$src='z:/source'; $patch=Join-Path (Get-Location) 'theme.patch'; git status --short --branch; $out = & git -C $src apply --recount --check --verbose $patch 2>&1; $rc=$LASTEXITCODE; $out | ForEach-Object { $_.ToString() }; Write-Output 'APPLY_CHECK_EXIT=1'; exit 0",
+    },
+    result: {
+      status: "completed",
+      outcome: "command_success",
+      text:
+        "exit: 0\n" +
+        "noise ".repeat(1200) +
+        "\nerror: patch failed: theme.grd:169\nAPPLY_CHECK_EXIT=1",
+    },
+  };
+  await step([check]);
+  assert.equal(turn.project().evidence[0]?.status, "failed");
+  assert.equal(turn.project().evidence[0]?.receiptStatus, "completed");
+  assert.equal(turn.project().candidateNotes[0]?.freshness, undefined);
+  await assert.rejects(note("round-5", "applied", "Patch applies."), /failed/);
+  await step([select]);
+  await step([
+    {
+      ...check,
+      result: { ...check.result, text: "new heading\n" + check.result.text },
+    },
+  ]);
+  await step([a]);
+  assert.match(
+    turn.project().nextAction,
+    /Repeated check failure.*theme.grd:169/,
+  );
+  assert.ok(
+    turn
+      .project()
+      .executionHistory.some((o) =>
+        o.actualOutcome.includes("APPLY_CHECK_EXIT=1"),
+      ),
+  );
+  assert.equal(turn.closeFindings.length, 1);
+  assert.deepEqual(
+    store.restore(turn.run, base, turn.head.snapshot).head.progress,
+    turn.head.progress,
+  );
+  await step([
+    {
+      ...check,
+      args: { cmd: "git apply theme.patch" },
+      result: { status: "completed", text: "exit: 0" },
+    },
+  ]);
+  assert.ok(turn.project().candidateNotes[0]?.freshness);
+  assert.equal(turn.head.progress?.check, undefined);
+  assert.equal(turn.closeFindings.length, 0);
+});
+
+test("SDEA v1.1 only renews a stale source from a matching physical read", async (t) => {
+  const { turn, step, note } = v1Fixture(t);
+  const a = {
+    name: "read_file",
+    path: "renewal",
+    result: {
+      status: "completed",
+      text: JSON.stringify({
+        content: "Annual.",
+        sha256: "hash",
+        complete: true,
+      }),
+    },
+  };
+  await step([a]);
+  await note("round-1", "terms", "Annual renewal.");
+  await step([{ ...a, name: "exec_command", args: { cmd: "custom" } }]);
+  await step([{ ...a, name: "a008_read_evidence" }]);
+  assert.ok(turn.project().candidateNotes[0]?.freshness);
+  await step([{ ...a, path: "other" }]);
+  assert.equal(turn.closeFindings.length, 0);
+  await step([a]);
+  assert.equal(turn.project().candidateNotes[0]?.freshness, undefined);
+  assert.deepEqual(turn.project().candidateNotes[0]?.sources, ["round-6"]);
+  assert.equal(turn.closeFindings.length, 1);
+  assert.match(turn.evidence("round-1", 0), /Annual/);
+});
+
+test("SDEA v1.1 treats ambiguous shell commands and writes conservatively", () => {
+  for (const cmd of [
+    "git apply change.patch",
+    "git apply --check --apply change.patch",
+    "git status; Set-Content a b",
+    "git status > file",
+    'Write-Output "$(Remove-Item a)"',
+    "git diff --output=file",
+    "git status; custom-command",
+    "git apply --check '--apply' x",
+  ])
+    assert.equal(inspectionOnly("exec_command", { cmd }), false, cmd);
+  for (const cmd of [
+    "git status --short --branch",
+    "git -C 'test' apply --check --verbose 'change.patch'",
+    "Get-Content 'terms'; Test-Path 'x'",
+  ])
+    assert.equal(inspectionOnly("exec_command", { cmd }), true, cmd);
+});
+
+test("SDEA v1.1 reuses a page across purposes, retains different pages and escapes an inspection loop", async (t) => {
+  let calls = 0;
+  const { turn, step } = v1Fixture(t, async () => {
+    calls++;
+    return { findings: [] };
+  });
+  const read = (i: number, offset = 0) => ({
+    name: "read_file",
+    path: "terms",
+    args: {
+      path: "terms",
+      limit: 500 + i,
+      offset,
+      max_output_bytes: 25000 + i,
+      a008_purpose: { intent: "Ask " + i, expectedOutcome: "Answer " + i },
+    },
+    result: {
+      status: "completed",
+      text: JSON.stringify({
+        sha256: "v1",
+        content: "x".repeat(5000),
+        offset,
+        complete: false,
+      }),
+    },
+  });
+  for (let i = 0; i < 40; i++) await step([read(i)]);
+  assert.equal(turn.head.active.length, 1);
+  assert.equal(turn.project().evidence[0]?.occurrences, 40);
+  assert.deepEqual(turn.head.progress?.occurrences, [40]);
+  assert.equal(turn.project().evidence[0]?.originalIntent, "Ask 0");
+  assert.equal(turn.project().evidence[0]?.intent, "Ask 39");
+  assert.equal(turn.head.progress?.unchangedRounds, 39);
+  assert.match(turn.project().nextAction, /Stop repeating/);
+  assert.equal(calls, 1);
+  await step([read(40, 100)]);
+  assert.equal(turn.head.active.length, 2);
+  assert.equal(turn.head.progress?.unchangedRounds, 0);
+  assert.equal(calls, 2);
+  assert.match(turn.evidence("round-1", 0), /Ask 0/);
+});
+
+test("SDEA v1.1 validates each citation and bounds even a non-cooperative interpretation", async (t) => {
+  let calls = 0;
+  const quote = "Renewal is annual.";
+  const { turn, step } = v1Fixture(t, async () => {
+    calls++;
+    return {
+      findings: [
+        { position: 1, finding: quote, scope: "project", quote },
+        {
+          position: 2,
+          finding: "Unsupported",
+          scope: "project",
+          quote: "No such quotation.",
+        },
+      ],
+    };
+  });
+  const a = {
+    name: "read_file",
+    path: "terms",
+    result: { status: "completed", text: quote + " ".repeat(5000) },
+  };
+  await step([a, { ...a, path: "invoice" }]);
+  const extraction = Array.from(turn.rounds.values())[0]?.extraction;
+  assert.equal(extraction?.status, "partial");
+  assert.deepEqual(extraction?.rejected, ["quote mismatch"]);
+  assert.equal(turn.closeFindings.length, 1);
+  await step([{ ...a, path: "invoice" }]);
+  assert.equal(calls, 1);
+  let cancelled = false;
+  await assert.rejects(
+    withinObservationBudget(
+      undefined,
+      (signal) =>
+        new Promise(() =>
+          signal.addEventListener("abort", () => {
+            cancelled = true;
+          }),
+        ),
+      10,
+    ),
+    { name: "TimeoutError" },
+  );
+  assert.ok(cancelled);
+});
 
 test("SDEA v1 binds mixed outcomes individually, preserves known reads and invalidates only the edited dependency", async (t) => {
   const { turn, step, note, store, base } = v1Fixture(t);
@@ -1217,6 +1433,7 @@ test("SDEA v1 interprets a large observation once, retains originals and bounds 
   assert.equal(count, 1);
   assert.equal(turn.rounds.size, 101);
   assert.ok(Math.max(...sizes) - Math.min(...sizes) < 32);
+  assert.equal(turn.project().executionHistory[0]?.occurrences, 100);
   assert.equal(turn.project().executionHistory.length, 1);
   assert.doesNotMatch(view, /raw-only/);
   assert.match(view, /Annual CPI adjustment applies/);

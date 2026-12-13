@@ -169,14 +169,58 @@ export function RuntimeObserver({
               <span>Task record · {data.status}</span>
             </div>
             <p>{data.intent}</p>
+            {data.progress && (
+              <div className="observer-progress">
+                <div className="observer-metrics">
+                  <span>
+                    <b>{data.progress.fresh}</b> New results
+                  </span>
+                  <span>
+                    <b>{data.progress.repeated}</b> Repeated results
+                  </span>
+                  <span data-alert={data.progress.unchangedRounds >= 2}>
+                    <b>{data.progress.unchangedRounds}</b> Rounds without change
+                  </span>
+                  <span data-alert={!!data.progress.invalidated}>
+                    <b>{data.progress.invalidated}</b> Newly historical
+                  </span>
+                </div>
+                {data.progress.reasons.length > 0 && (
+                  <p>Freshness review · {data.progress.reasons.join(" · ")}</p>
+                )}
+                {data.progress.check && (
+                  <p className="observer-warning">
+                    Last failed check ×{data.progress.check.count} ·{" "}
+                    {data.progress.check.detail}
+                  </p>
+                )}
+                {data.progress.extraction && (
+                  <p>
+                    Interpretation · {data.progress.extraction}
+                    {data.progress.rejected?.length
+                      ? " · " + data.progress.rejected.join(", ")
+                      : ""}
+                  </p>
+                )}
+                {data.progress.consumed && (
+                  <p className="memory-muted">
+                    Previous action retired after an attempt. Verify the outcome
+                    below.
+                  </p>
+                )}
+              </div>
+            )}
             <div>
-              <span className="memory-eyebrow">Saved next action</span>
+              <span className="memory-eyebrow">
+                {data.progress ? "Next action" : "Saved next action"}
+              </span>
               <p>{data.nextAction}</p>
             </div>
             <span className="memory-muted">
-              {data.active} evidence references · {data.rejections} rejected
-              updates through this revision · {data.pending} unconfirmed effects
-              now
+              {data.active} evidence{" "}
+              {data.active === 1 ? "reference" : "references"} ·{" "}
+              {data.rejections} rejected updates through this revision ·{" "}
+              {data.pending} unconfirmed effects now
             </span>
             {!!data.rounds?.length && (
               <details>
@@ -226,6 +270,11 @@ export function RuntimeObserver({
                   <span className="memory-eyebrow">
                     {n.kind} · {n.scope}
                   </span>
+                  {n.historical && (
+                    <p className="observer-warning">
+                      Historical source · verify again
+                    </p>
+                  )}
                   <p>{n.text}</p>
                   {n.sources.map((s) => (
                     <button
@@ -252,7 +301,15 @@ export function RuntimeObserver({
                 <article key={o.source}>
                   <span className="memory-eyebrow">
                     {o.source} · {o.status}
+                    {o.occurrences && o.occurrences > 1
+                      ? " · Same result ×" + o.occurrences
+                      : ""}
                   </span>
+                  {o.receiptStatus && (
+                    <p className="observer-warning">
+                      Execution receipt · {o.receiptStatus} · check failed
+                    </p>
+                  )}
                   <h3>{o.action}</h3>
                   <p>Intent · {o.intent}</p>
                   <p>Expected · {o.expectedOutcome}</p>

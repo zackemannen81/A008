@@ -54,6 +54,7 @@ const entry = z.object({
   scope: z.string(),
   sources: z.array(z.string()),
   uses: z.array(z.string()).optional(),
+  historical: z.boolean().optional(),
 });
 export const guiObserverSchema = z.union([
   z.object({ state: z.literal("empty") }),
@@ -69,6 +70,19 @@ export const guiObserverSchema = z.union([
     status: z.string(),
     intent: z.string(),
     nextAction: z.string(),
+    progress: z
+      .object({
+        fresh: z.number(),
+        repeated: z.number(),
+        unchangedRounds: z.number(),
+        invalidated: z.number(),
+        reasons: z.array(z.string()),
+        consumed: z.boolean(),
+        check: z.object({ detail: z.string(), count: z.number() }).optional(),
+        extraction: z.string().optional(),
+        rejected: z.array(z.string()).optional(),
+      })
+      .optional(),
     noteCount: z.number(),
     notes: z.array(entry),
     active: z.number(),
@@ -87,6 +101,8 @@ export const guiObserverSchema = z.union([
         action: z.string(),
         expectedOutcome: z.string(),
         actualOutcome: z.string(),
+        receiptStatus: z.string().optional(),
+        occurrences: z.number().int().positive().optional(),
         interpretation: z
           .object({
             scope: z.string(),
