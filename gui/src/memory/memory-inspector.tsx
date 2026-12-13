@@ -56,7 +56,9 @@ export function MemoryInspector({
   connections,
   onSelect,
   onClose,
+  onMap,
 }: {
+  onMap?: () => void;
   record: MemoryRecord | undefined;
   relatedCount?: number;
   connections?: ReturnType<typeof storedConnections>;
@@ -64,10 +66,16 @@ export function MemoryInspector({
   onClose: () => void;
 }) {
   const parsed = record ? parseDetail(record.detail) : undefined;
+  const fields = (v: unknown) =>
+    typeof v === "object" && v !== null && !Array.isArray(v)
+      ? (v as Record<string, unknown>)
+      : undefined;
+  const details = fields(parsed?.record) ?? parsed;
+  const life = fields(parsed?.lifecycle);
   const content =
-    textField(parsed?.content) ??
-    textField(parsed?.proposition) ??
-    textField(parsed?.text) ??
+    textField(details?.content) ??
+    textField(details?.proposition) ??
+    textField(details?.text) ??
     record?.label;
   const rows = record
     ? [
@@ -79,13 +87,36 @@ export function MemoryInspector({
             ? "Not tracked on this record"
             : record.activation,
         ],
-        ["Created", textField(parsed?.created) ?? textField(parsed?.createdAt)],
+        ["Severity", textField(life?.severity) ?? numberField(life?.severity)],
+        ["Effective strength", numberField(life?.effectiveStrength)],
+        ["Stored strength", numberField(life?.strength)],
+        ["Active threshold", numberField(life?.threshold)],
+        ["Decay λ", numberField(life?.decayLambda)],
+        ["Last reinforced", textField(life?.lastReinforcedAt)],
+        [
+          "Pinned",
+          typeof life?.pinned === "boolean"
+            ? life.pinned
+              ? "Yes"
+              : "No"
+            : undefined,
+        ],
+        [
+          "Associations",
+          Array.isArray(parsed?.associations)
+            ? String(parsed.associations.length)
+            : undefined,
+        ],
+        [
+          "Created",
+          textField(details?.created) ?? textField(details?.createdAt),
+        ],
         [
           "Last accessed",
-          textField(parsed?.lastAccessed) ?? textField(parsed?.accessedAt),
+          textField(details?.lastAccessed) ?? textField(details?.accessedAt),
         ],
-        ["Access count", numberField(parsed?.accessCount)],
-        ["Confidence", numberField(parsed?.confidence)],
+        ["Access count", numberField(details?.accessCount)],
+        ["Confidence", numberField(details?.confidence)],
         [
           "Links",
           relatedCount !== undefined
@@ -112,13 +143,32 @@ export function MemoryInspector({
           <span className={`memory-badge memory-kind-${record.kind}`}>
             {KIND_LABEL[record.kind]}
           </span>
-          <h3>{content}</h3>
+          <h3>
+            {content?.slice(0, 240)}
+            {content && content.length > 240 ? "…" : ""}
+          </h3>
+          {content && content.length > 240 && (
+            <details>
+              <summary>Full preview</summary>
+              <p>{content}</p>
+            </details>
+          )}
+          {onMap && (
+            <button className="memory-button inspect-map" onClick={onMap}>
+              Locate on map ↗
+            </button>
+          )}
           <dl className="memory-inspector-id">
             <dt>Record ID</dt>
             <dd>{record.sourceId}</dd>
           </dl>
           <div className="memory-chip-block">
-            <span>Domains</span>
+            <span>
+              Domain grouping ·{" "}
+              {record.primaryEffectiveDomain ??
+                record.domains[0] ??
+                "Unlabelled"}
+            </span>
             <div>
               {record.domains.length === 0 ? (
                 <em>None stored</em>
@@ -126,6 +176,10 @@ export function MemoryInspector({
                 record.domains.map((domain) => (
                   <span key={domain} className="memory-chip">
                     {domain}
+                    {record.storedDomains &&
+                    !record.storedDomains.includes(domain)
+                      ? " · inherited"
+                      : ""}
                   </span>
                 ))
               )}

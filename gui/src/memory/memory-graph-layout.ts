@@ -22,7 +22,7 @@ export interface GraphLayout {
 }
 
 export function primaryDomain(node: MemoryRecord): string {
-  return node.domains[0] ?? "Unlabelled";
+  return node.primaryEffectiveDomain ?? node.domains[0] ?? "Unlabelled";
 }
 
 export function degreeMap(

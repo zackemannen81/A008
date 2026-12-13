@@ -185,6 +185,17 @@ test("explicit predicates, failure and unknown block only dependents; no interme
     ["failed", "blocked", "verified"],
   );
   assert.equal(
+    operationMatches(
+      { ...operations[0]!, tool: "exec_command" },
+      JSON.stringify({
+        status: "completed",
+        ok: true,
+        text: "exit: 0\nCHECK_EXIT=1",
+      }),
+    ),
+    false,
+  );
+  assert.equal(
     operationMatches(operations[0]!, '{"status":"running","ok":true}'),
     false,
   );

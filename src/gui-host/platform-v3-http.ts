@@ -1,3 +1,4 @@
+import { inspectWorkingMemory } from "../platform/sdea-observer.js";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { RuntimeIdentityFactory } from "../identity/runtime-id.js";
 import {
@@ -32,6 +33,7 @@ import { GuiWorkspaceStore } from "./workspace-routes.js";
 import {
   guiRunActivitySchema as activitySchema,
   guiRunPermissionSchema as permissionSchema,
+  guiObserverSchema,
   guiConversationViewSchema,
 } from "../../packages/protocol/src/index.js";
 import { DEFAULT_MODEL_ID } from "../core/model-registry.js";
@@ -231,6 +233,49 @@ export async function handlePlatformV3Http(options: {
               found.conversation.id,
             ) ?? null,
         },
+        config.maxResponseBytes,
+      );
+      return;
+    }
+    const observer = /^\/v3\/conversations\/([^/]+)\/observer$/u.exec(pathname);
+    if (observer && options.gui && request.method === "GET") {
+      const found = findConversation(
+        backend,
+        options.auth,
+        principal,
+        pathId(observer[1], "conversationId"),
+        options.projectsPath,
+      );
+      const params = url.searchParams;
+      const task = params.get("task"),
+        revision = params.get("revision"),
+        known = params.get("known");
+      if (
+        (task !== null && !/^[a-f0-9-]{36}$/u.test(task)) ||
+        (revision !== null && (!task || !/^[1-9]\d{0,8}$/u.test(revision))) ||
+        (known !== null && !/^[a-f0-9]{64}$/u.test(known))
+      )
+        throw new PlatformHttpError(
+          400,
+          "INVALID_REQUEST",
+          "Invalid observer selection.",
+        );
+      response.setHeader("Cache-Control", "no-store");
+      sendChecked(
+        sendJson,
+        response,
+        200,
+        guiObserverSchema,
+        inspectWorkingMemory(
+          config.path,
+          found.scope.projectId,
+          found.conversation.id,
+          {
+            ...(task ? { task } : {}),
+            ...(revision ? { revision: Number(revision) } : {}),
+            ...(known ? { known } : {}),
+          },
+        ),
         config.maxResponseBytes,
       );
       return;

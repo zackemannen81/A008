@@ -1,5 +1,149 @@
 # System Document — aktuell implementation
 
+## A008-0239 — SDEA v1.1, 2026-12-13
+
+For fresh runs on this branch [ADR 0072](adr/0072-sdea-progress.md) refines
+the v1 description below. Restart the host on the new build and reload the GUI.
+Start a new task. There is no conversion of in-flight provider requests.
+
+**Memory → Runtime** displays the guidance sent in the working state, counts
+of new and repeated results in the selected round, consecutive rounds without
+change, newly historical observations, reasons for review and affected notes.
+It also shows the last tracked failed check and optional interpretation status.
+Older revisions without these fields retain their saved next action.
+
+- A new result, changed notes, operation state or information need resets the
+  unchanged-round counter. Administrative rounds can increment it. Two rounds
+  trigger a change-of-approach prompt and five prompt an alternative or blocker
+  report. The same negative diagnostic can recur across different command
+  output. Pending effects always need reconciliation first. Existing tool
+  budgets still apply. The model decides what to do next.
+- Explicit next actions expire after an external attempt unless a new update
+  accompanies it. Keep obligations in notes or operations. A completed receipt
+  with a negative check has separate `receiptStatus` and `checkFailure`.
+  Recognized examples include a nonzero named exit marker and a Git patch
+  failure. Shell output is untrusted and may be ambiguous or incomplete.
+- Only a known read is eligible for reuse. Repeat counts restart when a
+  dependency expires. A matching versioned physical read can renew the source
+  of an existing note. Distinct pages and all original calls stay accessible.
+- A well-formed extraction batch can return partial success. Each accepted
+  claim still requires its own valid position, scope and exact quote. Invalid,
+  unavailable or timed-out interpretation leaves the native group intact.
+  An unchanged known read does not trigger another optional extraction.
+  The local wait limit is 15 seconds and does not guarantee remote cancellation.
+
+## A008-0238 — Memory and Super Observer, 2026-12-13
+
+**Memory → Runtime** reads the latest saved task of the selected durable chat.
+It refreshes after two seconds while visible. Pause holds the view. Previous,
+Next and a round link pin a task and revision. Follow latest returns to the
+latest task. A result from round N is recorded at revision N+1. Rejections are
+counted through the selected revision. Task status and unconfirmed effects
+refer to the current task record, even on an earlier revision. A running
+record may outlive its process.
+
+The GUI-only GET route `/v1/chat/v3/conversations/{conversationId}/observer`
+uses the existing GUI authorization and resolves the conversation before
+opening the project file read-only. Optional `task` is the SDEA run UUID.
+`revision` requires that task. `known` carries a previously returned version.
+The result is empty, unchanged or a snapshot and cannot be cached. No file
+is initialized and no tools are called by this read. The query checks both
+project and conversation on the task key and Base.
+
+Previews include up to 100 task notes, the last 100 retained source references,
+32 results of the selected round and 60 items from the last retrieval batch.
+Text is shortened. Native groups over 2 MiB are omitted and marked limited.
+The ordinary revision checksum is checked for groups within the size bound.
+The reader does not replay the full journal or recompute derived freshness.
+Use the trace for model-visible history, historical markers and exact
+projection. The usage badges describe the revision ledger, which may precede
+the final answer. A project-scoped interpretation is separate from an explicit
+note or an accepted long-term record.
+
+**Overview**, **Relationship map** and **Knowledge manager** reflect stored
+knowledge. Domain grouping uses the primary effective domain when available.
+The inspector distinguishes inherited labels, activation, stored and evaluated
+strength, threshold, severity, pinning and decay when present. A truncated
+detail may lack structured fields. Focus frames the selected node and its
+displayed neighbours. A manager selection can open the map if included in the
+bounded graph. Visual proximity never creates a connection.
+
+**Memory → Super Observer** imports a local JSON lines trace in a sandboxed
+frame. The same file in `gui/public/super-observer.html` runs offline with
+no server. Open standalone and use the file picker in a browser supporting
+file handles to watch updates every three seconds. Drop and standard file
+input load snapshots. Indexing uses byte offsets and checks the start and
+previous boundary on growth. Reopen after editing the middle of a file.
+
+Revisions show sizes from safe events or derive them from raw internal
+requests. Changes compares the preceding lower revision, including note
+changes when the previous event is at most 4 MiB and both payloads exist.
+Native tail, schemas and HTTP bytes have separate meanings. Usage is summed
+only where captured. HTTP replies are matched by call ID. Turns without a
+usable trace association fall back to file order, so concurrent uncorrelated
+events remain ambiguous. The viewer previews up to 200,000 JSON characters.
+Copy JSON includes the entire selection. Handle raw logs and exports as
+private data. The older extension script remains for earlier viewer formats.
+
+## A008-0237 — SDEA v1 on codex/sdea-v1, 2026-12-12
+
+This section takes precedence over A008-0235/0236 on this branch for new
+SDEA runs. Start a fresh task when switching versions. The existing separate
+SQLite database, project boundaries, authorized Base, scoped retrieval and
+semantic owner remain in place. There is no migration of old live checkpoints.
+
+### From action to decision
+
+1. A008 adds `a008_purpose` to closed object tool schemas without a collision.
+   The native exchange preserves the supplied intent and expected outcome.
+   Tool dispatch strips this extra metadata before validation and execution.
+   Other schemas use the round purpose and a generic expected result.
+2. After receipts arrive, A008 interprets each call including nested operations.
+   Single sources use `round-N`, multiple sources use `round-N.K` in displayed
+   order, with native observations followed by executed operations. Selection
+   and note administration do not supply findings. A project note must cite
+   successful original calls individually. Status checks include job envelopes
+   in MCP text. A known pending job waits for a terminal receipt with the same
+   server index and job ID. No automatic polling or ambiguous effect replay.
+3. For new completed bodies over 4,096 JS string units or a success following
+   a failed action, at most one tool-free `sdea_observation` request per round
+   goes through the configured semantic route. The input carries current need,
+   actions, outcomes sought, relevant prior failure and the new bodies. No
+   provider reasoning. Validate position, quote, allowed scope and shape before
+   accepting any interpretation from the batch. A failed extraction is visible
+   and leaves the original available. Task notes remain available for explicit
+   corrections. Lifecycle and semantic identity remain downstream.
+4. Save the round, accepted notes, usage, selected excerpts and optional
+   retrieval atomically with the revision. Rebuild source and freshness indexes
+   from the checksummed journal on reopen. SDEA no longer relies on the legacy
+   twelve-observation window for validity. The note count is bounded by the
+   configured state byte budget, with up to 4,000 characters per note.
+5. The user envelope keeps `message`, `retrievedContext` and `workingState`.
+   Under `sdea_v1`, `executionHistory` supplies intent, action, desired outcome,
+   reported status and interpreted finding or marked preview. Repeated matching
+   resolved results replace earlier projections. Older completed previews use
+   96 characters outside the recent 12 results, otherwise 360. Unique results
+   and necessary findings still consume space. Hard ceilings stop dispatch.
+   The latest native group is supplied separately. `keepExcerpts` accepts
+   up to eight exact passages of up to 4,000 characters for one decision.
+   `a008_read_evidence` pages originals without executing the source tool.
+6. Close filters historical candidates and passes readable source descriptions,
+   outcomes and available supporting quotes with findings. Final answer and
+   actual use pass through existing intake. No cross-project sharing, new
+   lifecycle policy or automatic preference inference is introduced.
+
+### Inspecting a run
+
+Safe trace request sizes include revision, task note counts, historical count,
+retrieval, history, evidence, envelope, schema and native tail bytes. These
+are measurements of internal JSON, separate from HTTP and provider token usage.
+Run `node scripts/extend-sdea-observer.mjs original.html new.html` to add the
+SDEA panel to the supplied Super Observer version. The output must be new.
+The viewer runs locally. Selecting a revision displays the envelope only when
+the trace includes its contents. Protect raw traces as sensitive material.
+After building, `node scripts/measure-sdea-projection.mjs old.jsonl` compares
+old evidence arrays with estimated compact history without dispatching tools.
+
 ## A008-0236 — SDEA update contract, 2026-12-12
 
 The strict `a008_update_execution` schema requires `scope` on each note.

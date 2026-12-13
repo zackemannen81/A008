@@ -1,5 +1,7 @@
 # SDEA — State-Driven Execution Architecture
 
+> **v1 branch update, 2026-12-12** · The accepted [v1 execution contract](../../adr/0070-sdea-v1.md) and [implementation notes](../../SYSTEMDOC.md) describe the first branch candidate. [Verification](../../handoffs/A008-0237.md) distinguishes local results from open acceptance gates. The original 0.1 proposal follows.
+
 **System:** A008  
 **Document:** Target architecture and behavioral specification  
 **Version:** 0.1 — proposed normative baseline for review  

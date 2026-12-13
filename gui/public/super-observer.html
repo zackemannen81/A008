@@ -1,0 +1,1566 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <title>A008 · Super Observer</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1118;
+        --panel: #111b26;
+        --raised: #182534;
+        --stroke: #283849;
+        --ink: #eef5fa;
+        --muted: #9bb0c3;
+        --accent: #65e8c1;
+        --blue: #85bdff;
+        --warn: #ffbe80;
+        --mono: "Cascadia Mono", Consolas, monospace;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.45 "Segoe UI",
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1760px;
+        margin: auto;
+        padding: 20px clamp(12px, 2.4vw, 36px);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header,
+      .row,
+      .tools,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--stroke);
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 21px;
+        font-weight: 600;
+        letter-spacing: -0.6px;
+      }
+      h2 {
+        font-size: 16px;
+        font-weight: 600;
+      }
+      b,
+      small,
+      .muted,
+      #notice {
+        color: var(--muted);
+      }
+      small,
+      #notice {
+        font-size: 12px;
+      }
+      #notice {
+        margin: 12px 0;
+        overflow-wrap: anywhere;
+      }
+      b,
+      .tag {
+        font: 12px var(--mono);
+        letter-spacing: 0.04em;
+      }
+      .logo {
+        color: var(--accent);
+        font: bold 14px var(--mono);
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-right: 6px;
+      }
+      .logo svg {
+        width: 31px;
+        height: 31px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        font-size: 13px;
+        border: 1px solid #35495e;
+        border-radius: 7px;
+        color: var(--ink);
+        background: var(--raised);
+        padding: 8px 13px;
+        min-width: 0;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:hover:not(:disabled),
+      button.on {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      button:disabled {
+        opacity: 0.42;
+        cursor: default;
+      }
+      .primary,
+      .primary:hover:not(:disabled) {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #082d27;
+        font-weight: 650;
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      #drop {
+        margin: clamp(32px, 10vh, 108px) auto 24px;
+        max-width: 720px;
+        border: 1px dashed #416077;
+        padding: clamp(28px, 6vw, 64px) 25px;
+        border-radius: 18px;
+        text-align: center;
+        background:
+          radial-gradient(ellipse at 50% 0%, #16383177, transparent 65%),
+          var(--panel);
+      }
+      #drop h2 {
+        font-size: clamp(23px, 3vw, 32px);
+        letter-spacing: -0.8px;
+        margin: 12px 0 8px;
+      }
+      #drop p {
+        max-width: 430px;
+        color: var(--muted);
+        margin: 0 auto 24px;
+      }
+      #drop small {
+        display: block;
+        margin-top: 18px;
+      }
+      #drop svg {
+        width: min(270px, 85%);
+        height: 68px;
+      }
+      body.drag main {
+        outline: 2px dashed var(--accent);
+        outline-offset: -5px;
+      }
+      #run {
+        flex: 1;
+        min-width: 150px;
+        max-width: 550px;
+      }
+      #metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+        gap: 10px;
+        margin: 15px 0;
+      }
+      .card,
+      #metrics > div {
+        background: var(--panel);
+        border: 1px solid var(--stroke);
+        border-radius: 11px;
+        padding: 14px 16px;
+        min-width: 0;
+      }
+      #metrics strong {
+        display: block;
+        font: 600 23px/1.5 var(--mono);
+        letter-spacing: -1px;
+        margin: 3px 0;
+      }
+      #metrics b,
+      .tag {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+      }
+      .good,
+      .tag {
+        color: var(--accent);
+      }
+      .warn {
+        color: var(--warn) !important;
+      }
+      #diagnostics {
+        margin: 10px 0 15px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #chart {
+        display: flex;
+        align-items: end;
+        height: 108px;
+        gap: 3px;
+        overflow-x: auto;
+        margin: 10px 0;
+      }
+      #chart button {
+        min-width: 6px;
+        max-width: 38px;
+        flex: 1;
+        border: 0;
+        border-radius: 3px 3px 0 0;
+        background: #649bdb;
+        padding: 0;
+      }
+      #chart button:hover,
+      #chart button.on {
+        background: var(--accent);
+      }
+      #chart button.bad {
+        background: var(--warn);
+      }
+      #chartLegend {
+        font: 12px var(--mono);
+        color: var(--muted);
+      }
+      #panes {
+        display: grid;
+        grid-template-columns: minmax(330px, 0.87fr) minmax(0, 1.13fr);
+        gap: 14px;
+        align-items: start;
+      }
+      nav {
+        margin: 0 0 12px;
+        gap: 6px;
+      }
+      nav button {
+        background: transparent;
+        padding: 6px 9px;
+        border-color: transparent;
+        color: var(--muted);
+      }
+      nav button.on {
+        background: #173632;
+        border-color: transparent;
+      }
+      #search {
+        flex: 1;
+        width: 135px;
+      }
+      #kind {
+        max-width: 180px;
+      }
+      #list {
+        overflow: auto;
+        max-height: 62vh;
+        margin-top: 10px;
+        scrollbar-color: #405567 transparent;
+      }
+      .item {
+        display: grid;
+        width: 100%;
+        grid-template-columns: 38px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 9px;
+        padding: 12px 8px;
+        text-align: left;
+        background: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--stroke);
+        border-radius: 0;
+      }
+      .item span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .item span:last-child {
+        text-align: right;
+        font: 12px var(--mono);
+      }
+      .item small {
+        display: block;
+        margin-top: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font: 11px var(--mono);
+        line-height: 1.55;
+      }
+      .item.on {
+        background: #173632;
+        box-shadow: inset 2px 0 var(--accent);
+      }
+      #detail {
+        overflow-wrap: anywhere;
+      }
+      pre {
+        max-height: 60vh;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: var(--bg);
+        font: 12px/1.6 var(--mono);
+        padding: 14px;
+        border-radius: 7px;
+        color: #c9dcee;
+      }
+      #parts > div {
+        display: grid;
+        grid-template-columns: 120px 1fr 72px;
+        gap: 9px;
+        align-items: center;
+        font-size: 12px;
+        margin: 7px 0;
+      }
+      #parts i {
+        display: block;
+        background: var(--blue);
+        height: 5px;
+        border-radius: 3px;
+      }
+      #parts span {
+        text-align: right;
+        font: 12px var(--mono);
+      }
+      #description {
+        margin: 12px 0;
+        white-space: pre-wrap;
+      }
+      #sections {
+        margin-top: 16px;
+      }
+      #count {
+        display: block;
+        margin-top: 9px;
+      }
+      #warning {
+        margin: 10px 0;
+      }
+      @media (max-width: 860px) {
+        #panes {
+          grid-template-columns: 1fr;
+        }
+        #list {
+          max-height: 285px;
+        }
+        #metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 520px) {
+        .card,
+        #metrics > div {
+          padding: 10px;
+        }
+        #metrics strong {
+          font-size: 19px;
+        }
+        #parts > div {
+          grid-template-columns: 100px 1fr 62px;
+        }
+        #kind {
+          max-width: 125px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="tools">
+          <span class="logo"
+            ><svg
+              viewBox="0 0 40 40"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="20" cy="20" r="17" />
+              <path d="M4 20h8l4-9 7 18 4-9h9" />
+              <circle cx="32" cy="8" r="3" fill="currentColor" /></svg
+            >A008</span
+          >
+          <h1>Super Observer</h1>
+        </div>
+        <div class="tools">
+          <input
+            type="file"
+            id="file"
+            hidden
+            accept=".txt,.jsonl,.log,.json,.ndjson"
+          /><button id="clear" hidden>Close log</button
+          ><button id="watch" hidden>Pause</button
+          ><button class="primary" id="open">Open log</button>
+        </div>
+      </header>
+      <div id="notice" role="status">Local processing only · No uploads</div>
+      <section id="drop">
+        <svg viewBox="0 0 270 68" fill="none" stroke="#375865">
+          <path d="M0 33h270M18 10h234M18 56h234" stroke-dasharray="3 5" />
+          <path
+            d="M8 33h40l15-14 16 26 19-9 19-29 19 52 21-38 17 20 18-8h69"
+            stroke="#65e8c1"
+            stroke-width="2"
+          />
+          <circle cx="157" cy="21" r="5" fill="#65e8c1" />
+          <circle cx="157" cy="21" r="11" stroke="#65e8c155" />
+        </svg>
+        <h2>Inspect a run, revision by revision</h2>
+        <p>
+          Drop an A008 trace here to explore working memory, tool outcomes and
+          provider usage. Raw traces can contain private conversation data.
+        </p>
+        <button id="choose" class="primary">Choose a local file</button
+        ><small id="hint"
+          >JSON lines · TXT, JSONL or LOG · Safe and raw traces</small
+        >
+      </section>
+      <div id="dashboard" hidden>
+        <div class="row">
+          <div class="tools" style="flex: 1">
+            <button id="prev" aria-label="Previous turn">←</button
+            ><select id="run" aria-label="Turn"></select
+            ><button id="next" aria-label="Next turn">→</button>
+          </div>
+          <div class="tools">
+            <button id="csv">Calls CSV</button
+            ><button id="export">Summary JSON</button>
+          </div>
+        </div>
+        <div id="metrics"></div>
+        <section class="card">
+          <div class="row">
+            <h2 id="chartTitle">Request profile</h2>
+            <select id="series" aria-label="Chart metric">
+              <option value="request">HTTP request bytes</option>
+              <option value="envelopeBytes">Context envelope bytes</option>
+              <option value="executionHistoryBytes">
+                Execution history bytes
+              </option>
+              <option value="nativeTailBytes">Native tail bytes</option>
+              <option value="elapsed">Provider time</option>
+              <option value="tokens">Input tokens</option>
+            </select>
+          </div>
+          <div id="chart"></div>
+          <div id="chartLegend"></div>
+        </section>
+        <div id="diagnostics"></div>
+        <div id="panes">
+          <section class="card">
+            <nav id="tabs">
+              <button class="on">Revisions</button><button>Calls</button
+              ><button>Events</button>
+            </nav>
+            <div class="tools">
+              <input
+                id="search"
+                type="search"
+                placeholder="Filter by label, revision, line…"
+                aria-label="Filter list"
+              /><select id="kind" aria-label="Category"></select
+              ><label><input id="errors" type="checkbox" /> Issues</label>
+            </div>
+            <div id="list"></div>
+            <small id="count"></small>
+          </section>
+          <section class="card" id="detail">
+            <div class="row">
+              <h2 id="heading">Inspector</h2>
+              <button id="copy">Copy JSON</button>
+            </div>
+            <p id="description"></p>
+            <div id="parts"></div>
+            <small id="warning" class="warn"></small>
+            <nav id="sections"></nav>
+            <pre id="json" tabindex="0"></pre>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null),
+        n = (x) => (x == null ? "—" : x.toLocaleString("en-US")),
+        bytes = (x) =>
+          x == null
+            ? "—"
+            : x >= 1e6
+              ? (x / 1e6).toFixed(2) + " MB"
+              : x >= 1000
+                ? (x / 1000).toFixed(1) + " kB"
+                : x + " B",
+        sec = (x) => (x == null ? "—" : (x / 1000).toFixed(2) + " s"),
+        stamp = (t) => new Date(t).toISOString().slice(11, 23),
+        parse = (v) => {
+          if (typeof v !== "string") return v;
+          try {
+            return JSON.parse(v);
+          } catch {
+            return null;
+          }
+        },
+        size = (x) =>
+          x == null ? null : new TextEncoder().encode(JSON.stringify(x)).length,
+        node = (tag, text, cls = "") => {
+          const el = document.createElement(tag);
+          el.textContent = text;
+          el.className = cls;
+          return el;
+        },
+        opt = (text, id) => new Option(text, id),
+        arr = (v) => (Array.isArray(v) ? v : []),
+        sum = (xs) =>
+          xs.some((x) => num(x) != null)
+            ? xs.reduce((a, x) => a + (num(x) ?? 0), 0)
+            : null;
+      function envelope(payload) {
+        const p = parse(payload),
+          messages = arr(Array.isArray(p) ? p : p?.messages);
+        for (let i = messages.length - 1; i >= 0; i--) {
+          const m = messages[i];
+          if (m?.role !== "user") continue;
+          const env = parse(m.content);
+          if (env && (env.workingState || env.retrievedContext))
+            return { env, p, messages, i };
+        }
+        return { p, messages };
+      }
+      // Streaming responses may carry usage only in a final SSE frame.
+      function responseBody(value) {
+        const body = parse(value);
+        if (body || typeof value !== "string" || !value.includes("data:"))
+          return body;
+        let last;
+        for (const line of value.split("\n")) {
+          if (!line.startsWith("data:")) continue;
+          const frame = parse(line.slice(5).trim());
+          if (!frame) continue;
+          const item = frame.response ?? frame;
+          if (
+            item.usage ||
+            item.status === "failed" ||
+            item.status === "incomplete"
+          )
+            last = item;
+        }
+        return last;
+      }
+      function summarize(e, start, end, line) {
+        const { phase, traceId, httpCallId, status, operation, truncated } = e;
+        const time = Date.parse(e.ts);
+        if (typeof phase !== "string" || !Number.isFinite(time))
+          throw Error("Invalid event");
+        const x = {
+          phase,
+          traceId,
+          httpCallId,
+          status,
+          operation,
+          truncated,
+          time,
+          start,
+          end,
+          line,
+          summary: String(e.summary ?? "").slice(0, 300),
+          sizes: { ...e.sizes },
+        };
+        if (phase === "chat_request") {
+          const { env, p, messages, i } = envelope(e.payload),
+            w = env?.workingState,
+            s = x.sizes;
+          const system = String(
+            messages.find((m) => m?.role === "system")?.content ?? "",
+          );
+          x.kind = system.startsWith("Reduce completed tool rounds")
+            ? "Reducer"
+            : system.startsWith("Create an executable, compact task checklist")
+              ? "Planner"
+              : "Chat";
+          if (w) {
+            x.subject = String(w.informationNeed ?? env.message ?? "").slice(
+              0,
+              140,
+            );
+            s.sdeaRevision ??= num(w.revision);
+            s.envelopeBytes ??=
+              typeof messages[i].content === "string"
+                ? new TextEncoder().encode(messages[i].content).length
+                : size(env);
+            s.retrievalBytes ??= size(
+              env.retrievedContext ?? w.retrievedContext,
+            );
+            s.taskKnowledgeBytes ??= size(w.candidateNotes);
+            s.taskNotes ??= w.candidateNotes?.length;
+            s.historicalNotes ??= arr(w.candidateNotes).filter(
+              (v) => v?.freshness,
+            ).length;
+            s.executionHistoryBytes ??= size(w.executionHistory);
+            s.priorResults ??= w.executionHistory?.length;
+            s.activeEvidenceBytes ??= w.evidence
+              ? size(w.evidence) + (size(w.exactExcerpts) ?? 0)
+              : null;
+            s.nativeTailBytes ??= size(messages.slice(i + 1));
+            s.toolSchemaBytes ??= size(p.tools ?? []);
+            x.format = w.format ?? "Working state";
+          }
+          if (num(s.sdeaRevision) !== null) x.kind = "SDEA";
+        }
+        if (phase === "provider_http_response") {
+          const b = responseBody(e.payload?.body),
+            u = b?.usage ?? e.usage;
+          x.http = num(e.sizes?.httpStatus ?? e.payload?.httpStatus);
+          x.input = num(u?.input_tokens ?? u?.prompt_tokens);
+          x.output = num(u?.output_tokens ?? u?.completion_tokens);
+          x.cache = num(
+            u?.input_tokens_details?.cached_tokens ??
+              u?.prompt_tokens_details?.cached_tokens,
+          );
+          x.failed =
+            ["failed", "incomplete", "cancelled"].includes(b?.status) ||
+            x.http >= 400;
+        }
+        x.issue = !!(
+          x.failed ||
+          truncated ||
+          status === "error" ||
+          phase === "memory_failure" ||
+          phase === "trace_truncated"
+        );
+        return x;
+      }
+      // The index retains offsets and measurements, not raw events. Resume at the
+      // last complete newline so a writer can finish a partial UTF-8 character.
+      async function indexFile(file, prior, epoch) {
+        const events = prior ? prior.events.slice(0, prior.complete) : [],
+          bad = prior ? [...prior.bad] : [];
+        let offset = prior?.offset ?? 0,
+          line = prior?.line ?? 0,
+          fragment = new Uint8Array();
+        const decoder = new TextDecoder();
+        function record(buf, at, no) {
+          if (!buf.length) return;
+          try {
+            const text = decoder.decode(buf).trim();
+            if (!text) return;
+            events.push(summarize(JSON.parse(text), at, at + buf.length, no));
+          } catch {
+            bad.push(no);
+          }
+        }
+        for (let pos = offset; pos < file.size; pos += 2 ** 20) {
+          if (epoch !== generation) return;
+          const block = new Uint8Array(
+            await file.slice(pos, pos + 2 ** 20).arrayBuffer(),
+          );
+          let from = 0;
+          for (
+            let i = block.indexOf(10);
+            i !== -1;
+            i = block.indexOf(10, from)
+          ) {
+            const piece = block.subarray(from, i);
+            if (fragment.length) {
+              const whole = new Uint8Array(fragment.length + piece.length);
+              whole.set(fragment);
+              whole.set(piece, fragment.length);
+              record(whole, offset, ++line);
+              fragment = new Uint8Array();
+            } else record(piece, offset, ++line);
+            from = i + 1;
+            offset = pos + from;
+          }
+          if (from < block.length) {
+            // A large single event can span many chunks. Read its tail only once.
+            if (fragment.length && from === 0) {
+              const rest = file.slice(pos + block.length);
+              let at = pos + block.length;
+              for await (const part of rest.stream()) {
+                if (epoch !== generation) return;
+                const j = part.indexOf(10);
+                if (j >= 0) {
+                  at += j;
+                  break;
+                }
+                at += part.length;
+              }
+              const whole = new Uint8Array(
+                await file.slice(offset, at).arrayBuffer(),
+              );
+              if (at === file.size) {
+                fragment = whole;
+                break;
+              }
+              record(whole, offset, ++line);
+              offset = at + 1;
+              fragment = new Uint8Array();
+              pos = offset - 2 ** 20;
+            } else fragment = block.slice(from);
+          }
+          if (!prior && epoch === generation)
+            $("notice").textContent =
+              "Indexing " +
+              bytes(Math.min(file.size, offset)) +
+              " / " +
+              bytes(file.size);
+        }
+        const complete = events.length,
+          invalid = bad.length;
+        if (fragment.length) record(fragment, offset, line + 1);
+        return {
+          events,
+          bad: bad.slice(0, invalid),
+          invalid: bad.length,
+          complete,
+          offset,
+          line,
+        };
+      }
+      const phaseNames = {
+        sdea_observation: "Observation",
+        retrieval_scope: "Retrieval",
+        relation_classification: "Relations",
+        knowledge_analysis: "Analysis",
+      };
+      function group(events) {
+        const turns = [],
+          byTrace = new Map(),
+          byHttp = new Map(),
+          requests = new Map();
+        let last;
+        for (const e of events) {
+          if (e.phase === "turn_start" && /debug trace/i.test(e.summary))
+            continue;
+          const start = e.phase === "turn_start",
+            id = e.traceId;
+          const usable = id && id !== "unassigned" && id !== "trace-warning";
+          const match =
+            e.phase === "provider_http_response" && e.httpCallId
+              ? byHttp.get(e.httpCallId)
+              : null;
+          let r =
+            match?.turn ??
+            (start ? null : ((usable ? byTrace.get(id) : null) ?? last));
+          if (!r) {
+            r = {
+              events: [],
+              calls: [],
+              revisions: [],
+              time: e.time,
+              end: e.time,
+              partial: !start,
+            };
+            turns.push(r);
+            last = r;
+            if (usable) byTrace.set(id, r);
+          }
+          r.end = Math.max(r.end, e.time);
+          r.events.push(e);
+          if (e.phase === "turn_complete") r.terminal = e;
+          if (
+            ["chat_request", "classify_request", "analyze_request"].includes(
+              e.phase,
+            )
+          ) {
+            requests.set(id, { r, e });
+            if (e.kind === "SDEA") r.revisions.push(e);
+          }
+          if (e.phase === "provider_http_request") {
+            const pair = requests.get(id),
+              inner = pair?.r === r ? pair.e : null;
+            requests.delete(id);
+            const kind =
+              phaseNames[inner?.operation] ??
+              phaseNames[e.operation] ??
+              inner?.kind ??
+              inner?.operation ??
+              e.operation ??
+              "Unknown";
+            const c = { req: e, inner, kind, index: r.calls.length + 1 };
+            r.calls.push(c);
+            if (e.httpCallId) byHttp.set(e.httpCallId, { turn: r, call: c });
+          }
+          if (match) match.call.res = e;
+        }
+        return turns;
+      }
+      let generation = 0,
+        detailId = 0,
+        file = null,
+        handle = null,
+        index = null,
+        turns = [],
+        turn,
+        tab = 0,
+        selected,
+        paused = false,
+        timer,
+        section = "",
+        lastSignature = "";
+      function stop() {
+        generation++;
+        detailId++;
+        clearTimeout(timer);
+        handle = null;
+        index = null;
+        file = null;
+        turns = [];
+        turn = null;
+        selected = null;
+        full = "";
+        paused = false;
+        lastSignature = "";
+        $("dashboard").hidden = true;
+        $("drop").hidden = false;
+        $("clear").hidden = true;
+        $("watch").hidden = true;
+        for (const id of [
+          "json",
+          "list",
+          "chart",
+          "run",
+          "sections",
+          "metrics",
+          "parts",
+          "description",
+          "heading",
+        ])
+          $(id).replaceChildren();
+        $("file").value = "";
+        $("notice").textContent = "Local processing only · No uploads";
+      }
+      async function load(f, epoch) {
+        if (epoch !== generation) return;
+        const sig = f.size + ":" + f.lastModified;
+        if (sig === lastSignature) return;
+        const wasLatest = !turn || turn === turns.at(-1),
+          oldTurn = turns.indexOf(turn),
+          oldLine = selected?.line;
+        const atEnd = turn && oldLine === rows().at(-1)?.e.line;
+        const previous = file;
+        let append = index && previous && f.size > previous.size;
+        if (append) {
+          const boundary = Math.max(0, previous.size - 512);
+          append =
+            (await f.slice(boundary, previous.size).text()) === index.tail &&
+            (await f.slice(0, Math.min(previous.size, 512)).text()) ===
+              index.first;
+        }
+        const next = await indexFile(f, append ? index : null, epoch);
+        if (!next || epoch !== generation) return;
+        next.tail = await f.slice(Math.max(0, f.size - 512)).text();
+        next.first = await f.slice(0, 512).text();
+        if (epoch !== generation) return;
+        file = f;
+        index = next;
+        lastSignature = sig;
+        turns = group(index.events);
+        $("notice").textContent =
+          f.name +
+          " · " +
+          bytes(f.size) +
+          " · " +
+          index.events.length +
+          " events · " +
+          turns.length +
+          " turns · " +
+          index.invalid +
+          " invalid or partial lines" +
+          (index.bad.length
+            ? " (first " + index.bad.slice(0, 4).join(", ") + ")"
+            : "") +
+          (handle ? " · Watching every 3 s" : " · Local snapshot");
+        $("dashboard").hidden = !turns.length;
+        $("drop").hidden = !!turns.length;
+        $("clear").hidden = false;
+        if (!turns.length) {
+          $("notice").textContent += " · No A008 events yet";
+          turn = null;
+          return;
+        }
+        $("run").replaceChildren(
+          ...turns.map((r, i) =>
+            opt(
+              "Turn " +
+                (i + 1) +
+                "  ·  " +
+                new Date(r.time).toISOString().slice(0, 19).replace("T", " ") +
+                " UTC  ·  " +
+                (r.terminal?.status ?? (r.partial ? "partial" : "open")) +
+                "  ·  " +
+                r.calls.length +
+                " calls",
+              i,
+            ),
+          ),
+        );
+        const i =
+          append && !wasLatest
+            ? Math.min(oldTurn, turns.length - 1)
+            : turns.length - 1;
+        choose(i, append && oldTurn === i ? (atEnd ? -1 : oldLine) : null);
+      }
+      async function poll(epoch) {
+        if (epoch !== generation || !handle || paused) return;
+        try {
+          if (!document.hidden) await load(await handle.getFile(), epoch);
+        } catch {
+          if (epoch === generation)
+            $("notice").textContent =
+              "Could not refresh. Retrying in 3 s. Reopen if access has changed.";
+        }
+        if (epoch === generation && handle && !paused)
+          timer = setTimeout(() => poll(epoch), 3000);
+      }
+      async function openFile(f, h) {
+        if (!f) return;
+        stop();
+        handle = h;
+        $("watch").hidden = !h;
+        $("watch").textContent = "Pause";
+        $("clear").hidden = false;
+        const epoch = generation;
+        try {
+          await load(f, epoch);
+        } catch {
+          if (generation === epoch)
+            $("notice").textContent =
+              "Unable to read this file. Select a readable A008 JSON lines trace.";
+        }
+        if (h && epoch === generation && !paused)
+          timer = setTimeout(() => poll(epoch), 3000);
+      }
+      if (window.top !== window) {
+        document
+          .querySelector("header .tools")
+          .replaceChildren(node("b", "Offline trace · No upload", "tag"));
+        document.querySelector("main").style.paddingTop = "10px";
+      }
+      const picker =
+        window.top === window &&
+        typeof window.showOpenFilePicker === "function";
+      if (picker) $("hint").textContent += " · Choose a file to follow updates";
+      $("choose").onclick = $("open").onclick = async () => {
+        if (!picker) {
+          $("file").click();
+          return;
+        }
+        try {
+          const [h] = await window.showOpenFilePicker();
+          await openFile(await h.getFile(), h);
+        } catch (e) {
+          if (e.name !== "AbortError") $("file").click();
+        }
+      };
+      $("file").onchange = (e) => openFile(e.target.files[0]);
+      $("clear").onclick = stop;
+      $("watch").onclick = () => {
+        generation++;
+        paused = !paused;
+        $("notice").textContent = $("notice").textContent.replace(
+          paused ? "Watching every 3 s" : "Paused",
+          paused ? "Paused" : "Watching every 3 s",
+        );
+        clearTimeout(timer);
+        $("watch").textContent = paused ? "Resume" : "Pause";
+        if (!paused) void poll(generation);
+      };
+      document.ondragover = (e) => {
+        e.preventDefault();
+        document.body.classList.add("drag");
+      };
+      document.ondragleave = () => document.body.classList.remove("drag");
+      document.ondrop = (e) => {
+        e.preventDefault();
+        document.body.classList.remove("drag");
+        openFile(e.dataTransfer.files[0]);
+      };
+      $("run").onchange = () => choose(+$("run").value);
+      $("prev").onclick = () => choose(+$("run").value - 1);
+      $("next").onclick = () => choose(+$("run").value + 1);
+      const issue = (c) =>
+        !c.res || c.req.issue || c.res.issue || c.inner?.issue;
+      function elapsed(c) {
+        return (
+          num(c.res?.sizes.elapsedMs) ??
+          (c.res ? Math.max(0, c.res.time - c.req.time) : null)
+        );
+      }
+      function metric(title, value, hint, cls = "") {
+        const el = node("div", "");
+        el.append(
+          node("b", title),
+          node("strong", value, cls),
+          node("small", hint),
+        );
+        return el;
+      }
+      function choose(i, keep) {
+        turn = turns[i];
+        $("run").value = i;
+        $("prev").disabled = !i;
+        $("next").disabled = i === turns.length - 1;
+        const { calls, events, revisions } = turn,
+          last = revisions.at(-1)?.sizes,
+          issues = calls.filter(issue).length;
+        const count = calls.filter((c) => c.res?.input != null).length;
+        $("metrics").replaceChildren(
+          metric(
+            "Duration",
+            sec(turn.end - turn.time),
+            events.length + " trace events",
+          ),
+          metric(
+            "HTTP calls",
+            n(calls.length),
+            issues +
+              " flagged · " +
+              calls.filter((c) => c.kind === "Observation").length +
+              " observations",
+            issues ? "warn" : "",
+          ),
+          metric(
+            "SDEA revision",
+            n(last?.sdeaRevision),
+            n(last?.taskNotes) +
+              " notes · " +
+              n(last?.historicalNotes) +
+              " historical",
+            "good",
+          ),
+          metric(
+            "Last envelope",
+            bytes(last?.envelopeBytes),
+            bytes(last?.nativeTailBytes) + " native tail",
+          ),
+          metric(
+            "Input tokens",
+            n(sum(calls.map((c) => c.res?.input))),
+            n(sum(calls.map((c) => c.res?.cache))) + " cached",
+          ),
+          metric(
+            "Output tokens",
+            n(sum(calls.map((c) => c.res?.output))),
+            count + " / " + calls.length + " calls with input usage",
+          ),
+        );
+        let busy = 0,
+          end = -Infinity,
+          gap = 0;
+        for (const c of calls
+          .filter((c) => c.res)
+          .sort((a, b) => a.req.time - b.req.time)) {
+          if (end !== -Infinity) gap = Math.max(gap, c.req.time - end);
+          busy += Math.max(0, c.res.time - Math.max(end, c.req.time));
+          end = Math.max(end, c.res.time);
+        }
+        const flags = events.filter((e) => e.issue).length;
+        const sizes = revisions
+          .map((e) => num(e.sizes.envelopeBytes))
+          .filter((x) => x != null);
+        let drop = 0;
+        for (let j = 1; j < sizes.length; j++)
+          if (sizes[j - 1] > 0)
+            drop = Math.max(drop, 1 - sizes[j] / sizes[j - 1]);
+        $("diagnostics").textContent = [
+          flags + " flagged events",
+          "Provider intervals " + (calls.some((c) => c.res) ? sec(busy) : "—"),
+          "Longest gap " + (calls.length > 1 ? sec(gap) : "—"),
+          sizes.length > 1
+            ? "Largest envelope drop " + (100 * drop).toFixed(1) + "%"
+            : "",
+          turn.partial ? "Partial turn" : "",
+          !count ? "Token usage unavailable" : "",
+        ]
+          .filter(Boolean)
+          .join("   ·   ");
+        if (keep == null) {
+          tab = revisions.length ? 0 : calls.length ? 1 : 2;
+          section = "";
+          resetFilters();
+        }
+        renderTab(keep);
+        chart();
+      }
+      function chart() {
+        const s = $("series").value,
+          isRev = s.endsWith("Bytes"),
+          items = isRev ? turn.revisions : turn.calls;
+        const values = items.map((c) =>
+          num(
+            isRev
+              ? c.sizes[s]
+              : s === "elapsed"
+                ? elapsed(c)
+                : s === "tokens"
+                  ? c.res?.input
+                  : c.req.sizes.requestBytes,
+          ),
+        );
+        const max = values.reduce((a, b) => Math.max(a, b ?? 0), 0),
+          fmt = s === "tokens" ? n : s === "elapsed" ? sec : bytes;
+        const legend = values.some((x) => x != null)
+          ? items.length +
+            (isRev ? " revisions" : " calls") +
+            " · Peak " +
+            fmt(max) +
+            " · Select a bar to inspect"
+          : "No recorded values for this metric";
+        $("chartLegend").textContent = legend;
+        $("chart").hidden = !values.some((x) => x != null);
+        $("chart").replaceChildren(
+          ...items.map((c, i) => {
+            const e = isRev ? c : c.req,
+              v = values[i],
+              desc =
+                (isRev
+                  ? "Revision " + e.sizes.sdeaRevision
+                  : "Call " + (i + 1) + " · " + c.kind) +
+                " · " +
+                fmt(v);
+            const el = node(
+              "button",
+              "",
+              ((isRev ? e.issue : issue(c)) ? "bad " : "") +
+                (selected?.line === e.line ? "on" : ""),
+            );
+            el.style.height = Math.max(3, (100 * (v ?? 0)) / (max || 1)) + "%";
+            if (v == null) el.style.opacity = ".25";
+            el.title = desc;
+            el.setAttribute("aria-label", desc);
+            el.onfocus = el.onmouseenter = () =>
+              ($("chartLegend").textContent = desc);
+            el.onblur = el.onmouseleave = () =>
+              ($("chartLegend").textContent = legend);
+            el.onclick = () => {
+              tab = isRev ? 0 : 1;
+              resetFilters();
+              renderTab(e.line);
+              chart();
+            };
+            return el;
+          }),
+        );
+      }
+      $("series").onchange = chart;
+      function resetFilters() {
+        $("kind").value = "";
+        $("errors").checked = false;
+        $("search").value = "";
+      }
+      function rows() {
+        if (tab === 0)
+          return turn.revisions.map((e) => ({
+            e,
+            label: "Revision " + e.sizes.sdeaRevision,
+            kind: e.format ?? "SDEA",
+            sub:
+              n(e.sizes.taskNotes) +
+              " notes · " +
+              n(e.sizes.priorResults) +
+              " results",
+            right: bytes(e.sizes.envelopeBytes),
+            hint: "envelope",
+            flag: e.issue,
+          }));
+        if (tab === 1)
+          return turn.calls.map((c) => ({
+            e: c.req,
+            c,
+            label: c.kind,
+            kind: c.kind,
+            sub:
+              stamp(c.req.time) +
+              " · " +
+              (c.res?.http ?? c.res?.status ?? "open") +
+              " · " +
+              sec(elapsed(c)),
+            right: bytes(c.req.sizes.requestBytes),
+            hint: n(c.res?.input) + " in · " + n(c.res?.output) + " out",
+            flag: issue(c),
+          }));
+        return turn.events.map((e) => ({
+          e,
+          label: e.phase,
+          kind: e.phase,
+          sub: e.operation ?? e.summary,
+          right: stamp(e.time),
+          hint: e.status ?? "",
+          flag: e.issue,
+        }));
+      }
+      function renderTab(line) {
+        [...$("tabs").children].forEach((el, i) =>
+          el.classList.toggle("on", i === tab),
+        );
+        const all = rows(),
+          kind = $("kind").value;
+        $("kind").replaceChildren(
+          opt("All categories", ""),
+          ...[...new Set(all.map((x) => x.kind))].map((k) => opt(k, k)),
+        );
+        $("kind").value = kind;
+        if ($("kind").selectedIndex < 0) $("kind").value = "";
+        const q = $("search").value.trim().toLowerCase();
+        const found = all.filter(
+          (x) =>
+            (!$("kind").value || x.kind === $("kind").value) &&
+            (!$("errors").checked || x.flag) &&
+            [
+              x.e.line,
+              x.e.subject,
+              x.e.summary,
+              x.e.traceId,
+              x.label,
+              x.sub,
+              x.hint,
+              x.kind,
+              x.right,
+            ]
+              .join(" ")
+              .toLowerCase()
+              .includes(q),
+        );
+        const index =
+            line === -1
+              ? found.length - 1
+              : found.findIndex((x) => x.e.line === line),
+          focus = index >= 0 ? index : tab === 0 ? found.length - 1 : 0;
+        const start = Math.max(0, Math.min(focus - 100, found.length - 250));
+        const list = $("list");
+        list.replaceChildren();
+        function page(text, i) {
+          const b = node("button", text);
+          b.onclick = () => renderTab(found[i].e.line);
+          list.append(b);
+        }
+        if (start > 0) page("Earlier entries", Math.max(0, start - 101));
+        let active;
+        found.slice(start, start + 250).forEach((x, j) => {
+          const el = node("button", "", "item" + (x.flag ? " warn" : ""));
+          const title = node("span", x.label),
+            right = node("span", x.right);
+          title.append(node("small", x.sub));
+          right.append(node("small", x.hint));
+          el.append(
+            node("b", tab === 2 ? x.e.line : start + j + 1),
+            title,
+            right,
+          );
+          el.onclick = () => {
+            show(x, el);
+            chart();
+          };
+          list.append(el);
+          if (start + j === focus) active = el;
+        });
+        if (start + 250 < found.length)
+          page("Later entries", Math.min(found.length - 1, start + 350));
+        $("count").textContent =
+          found.length + " / " + all.length + " entries · UTC";
+        if (active) {
+          show(found[focus], active);
+          list.scrollTop =
+            active.offsetTop -
+            list.firstElementChild.offsetTop -
+            list.clientHeight / 2;
+        } else {
+          detailId++;
+          selected = null;
+          full = "";
+          $("heading").textContent = "No matching entries";
+          $("description").textContent =
+            tab === 0 && !all.length
+              ? "No SDEA revision captured. Check Calls or Events."
+              : "Change the search or filters.";
+          for (const id of ["parts", "warning", "sections", "json"])
+            $(id).replaceChildren();
+        }
+      }
+      [...$("tabs").children].forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            tab = i;
+            section = "";
+            resetFilters();
+            renderTab();
+            chart();
+          }),
+      );
+      for (const id of ["kind", "search", "errors"])
+        $(id).oninput = () => {
+          renderTab(selected?.line);
+          chart();
+        };
+      async function read(e) {
+        if (!e) return;
+        const obj = JSON.parse(
+          (await file.slice(e.start, e.end).text()).trim(),
+        );
+        if (obj.phase !== e.phase || Date.parse(obj.ts) !== e.time)
+          throw Error("Changed file");
+        if (typeof obj.payload === "string")
+          obj.payload = parse(obj.payload) ?? obj.payload;
+        if (typeof obj.payload?.body === "string")
+          obj.payload.body = parse(obj.payload.body) ?? obj.payload.body;
+        return obj;
+      }
+      function parts(s) {
+        const categories = [
+          ["Retrieval", "retrievalBytes"],
+          ["Task notes", "taskKnowledgeBytes"],
+          ["History", "executionHistoryBytes"],
+          ["Evidence", "activeEvidenceBytes"],
+          ["Native tail", "nativeTailBytes"],
+          ["Tool schemas", "toolSchemaBytes"],
+        ];
+        const peak = Math.max(
+          1,
+          ...categories.map(([, key]) => num(s[key]) ?? 0),
+        );
+        $("parts").replaceChildren(
+          ...categories
+            .filter(([, k]) => num(s[k]) !== null)
+            .map(([label, key]) => {
+              const bar = node("i", "");
+              bar.style.width = (100 * s[key]) / peak + "%";
+              const el = node("div", "");
+              el.append(node("small", label), bar, node("span", bytes(s[key])));
+              return el;
+            }),
+        );
+      }
+      let full = "";
+      async function show(x, button) {
+        const id = ++detailId,
+          { e, c } = x;
+        selected = e;
+        full = "";
+        $("list").querySelector(".on")?.classList.remove("on");
+        button.classList.add("on");
+        $("heading").textContent = x.label + " · Line " + e.line;
+        $("parts").replaceChildren();
+        $("sections").replaceChildren();
+        $("json").textContent = "Reading…";
+        $("description").textContent = x.sub;
+        $("warning").textContent = x.flag
+          ? "Check for errors, an incomplete exchange or trace truncation."
+          : "";
+        try {
+          const [obj, req, res] = await Promise.all([
+            read(c ? c.inner : e),
+            read(c?.req),
+            read(c?.res),
+          ]);
+          if (id !== detailId) return;
+          const { env } = envelope(obj?.payload),
+            w = env?.workingState,
+            s = c?.inner?.sizes ?? e.sizes;
+          const tabs = new Map();
+          function add(label, value) {
+            if (value != null) tabs.set(label, value);
+          }
+          if (w || s.sdeaRevision != null) {
+            parts(s);
+            $("description").textContent = [
+              w?.informationNeed ?? env?.message,
+              w?.nextAction,
+              "Envelope " +
+                bytes(s.envelopeBytes) +
+                " · Native tail and schemas measured separately",
+            ]
+              .filter(Boolean)
+              .join("\n");
+            if (!env)
+              $("warning").textContent =
+                "Only measurements available. The payload is absent, redacted or truncated.";
+            const prev = turn.revisions.findLast(
+              (r) => r.line < e.line && r.sizes.sdeaRevision < s.sdeaRevision,
+            );
+            if (prev) {
+              const delta = {
+                fromRevision: prev.sizes.sdeaRevision,
+                toRevision: s.sdeaRevision,
+              };
+              for (const key of [
+                "envelopeBytes",
+                "taskKnowledgeBytes",
+                "executionHistoryBytes",
+                "retrievalBytes",
+                "activeEvidenceBytes",
+                "nativeTailBytes",
+                "taskNotes",
+                "historicalNotes",
+              ]) {
+                if (num(s[key]) !== null && num(prev.sizes[key]) !== null)
+                  delta[key] = s[key] - prev.sizes[key];
+              }
+              if (w?.candidateNotes && prev.end - prev.start <= 4194304) {
+                const prior = envelope((await read(prev))?.payload).env
+                  ?.workingState;
+                if (id !== detailId) return;
+                if (
+                  Array.isArray(prior?.candidateNotes) &&
+                  Array.isArray(w.candidateNotes)
+                ) {
+                  const old = new Map(
+                    prior.candidateNotes.map((n) => [n.key, n]),
+                  );
+                  delta.added = [];
+                  delta.changed = [];
+                  for (const note of w.candidateNotes) {
+                    if (!old.has(note.key)) delta.added.push(note);
+                    else if (
+                      JSON.stringify(note) !== JSON.stringify(old.get(note.key))
+                    )
+                      delta.changed.push({
+                        before: old.get(note.key),
+                        after: note,
+                      });
+                    old.delete(note.key);
+                  }
+                  delta.removed = [...old.values()];
+                }
+              }
+              add("Changes", delta);
+            }
+            add("Notes", w?.candidateNotes);
+            add("Outcomes", w?.executionHistory);
+            add("Evidence", w?.evidence);
+            add("Excerpts", w?.exactExcerpts);
+            add("Retrieval", env?.retrievedContext ?? w?.retrievedContext);
+            add("Sizes", s);
+          }
+          add("Envelope", env);
+          add("Request", req);
+          add("Response", res);
+          add(c ? "Internal" : "Event", obj);
+          function display(label) {
+            section = label;
+            full = JSON.stringify(tabs.get(label), null, 2);
+            $("json").textContent =
+              full.length > 200000
+                ? full.slice(0, 200000) +
+                  "\n… Display limited. Copy JSON includes the entire selection."
+                : full;
+            $("json").scrollTop = 0;
+            [...$("sections").children].forEach((b) =>
+              b.classList.toggle("on", b.textContent === label),
+            );
+          }
+          for (const label of tabs.keys()) {
+            const b = node("button", label);
+            b.onclick = () => display(label);
+            $("sections").append(b);
+          }
+          display(
+            tabs.has(section)
+              ? section
+              : tabs.has("Envelope")
+                ? "Envelope"
+                : tabs.keys().next().value,
+          );
+        } catch {
+          if (id === detailId)
+            $("json").textContent =
+              "The source changed or cannot be read. Refresh the file to inspect this line.";
+        }
+      }
+      $("copy").onclick = async () => {
+        if (!full) return;
+        try {
+          await navigator.clipboard.writeText(full);
+          $("copy").textContent = "Copied";
+        } catch {
+          const box = node("textarea", "");
+          box.value = full;
+          document.body.append(box);
+          box.select();
+          const ok = document.execCommand("copy");
+          box.remove();
+          $("copy").textContent = ok ? "Copied" : "Copy blocked";
+        }
+        setTimeout(() => ($("copy").textContent = "Copy JSON"), 1700);
+      };
+      function download(ext, body) {
+        const url = URL.createObjectURL(
+            new Blob([body], {
+              type: ext === "csv" ? "text/csv" : "application/json",
+            }),
+          ),
+          a = node("a", "");
+        a.href = url;
+        a.download = "A008-turn-" + (+$("run").value + 1) + "." + ext;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }
+      const summary = () =>
+        turn.calls.map((c) => ({
+          call: c.index,
+          utc: new Date(c.req.time).toISOString(),
+          kind: c.kind,
+          http: c.res?.http,
+          elapsedMs: elapsed(c),
+          requestBytes: c.req.sizes.requestBytes,
+          responseBytes: c.res?.sizes.responseBytes,
+          internalBytes: c.inner?.sizes.requestBytes,
+          input: c.res?.input,
+          cached: c.res?.cache,
+          output: c.res?.output,
+          flagged: !!issue(c),
+        }));
+      $("export").onclick = () =>
+        download(
+          "json",
+          JSON.stringify(
+            {
+              turn: +$("run").value + 1,
+              events: turn.events.length,
+              calls: summary(),
+              revisions: turn.revisions.map((e) => ({
+                line: e.line,
+                sizes: e.sizes,
+              })),
+            },
+            null,
+            2,
+          ),
+        );
+      $("csv").onclick = () => {
+        const items = summary(),
+          rows = items.length
+            ? [Object.keys(items[0]), ...items.map(Object.values)]
+            : [];
+        const escape = (s) =>
+          '"' +
+          String(s ?? "")
+            .replaceAll('"', '""')
+            .replace(/^\s*[=+@-]/, "'$&") +
+          '"';
+        download("csv", rows.map((r) => r.map(escape).join(",")).join("\r\n"));
+      };
+    </script>
+  </body>
+</html>

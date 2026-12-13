@@ -22,10 +22,13 @@ export interface Base {
   authority: string;
 }
 export interface Head {
+  progress?: import("./sdea-progress.js").Progress;
   snapshot: OperationalSnapshot;
   intent: string;
   // References point to immutable round evidence, never to a prior request.
   active: string[];
+  // One decision only. Exact bytes remain in the original result.
+  excerpts?: {id:string;start:number;length:number}[];
   reusable: string[];
   usage?: MemoryUsageSnapshot;
 }

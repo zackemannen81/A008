@@ -45,3 +45,81 @@ export const guiConversationViewSchema = z.object({
   process: sessionProcessSchema.optional(),
 });
 export type GuiConversationView = z.infer<typeof guiConversationViewSchema>;
+
+/** GUI-only read model. No raw tools, provider continuation or hidden reasoning. */
+const entry = z.object({
+  key: z.string(),
+  kind: z.string(),
+  text: z.string(),
+  scope: z.string(),
+  sources: z.array(z.string()),
+  uses: z.array(z.string()).optional(),
+  historical: z.boolean().optional(),
+});
+export const guiObserverSchema = z.union([
+  z.object({ state: z.literal("empty") }),
+  z.object({ state: z.literal("unchanged") }),
+  z.object({
+    state: z.literal("snapshot"),
+    version: z.string(),
+    task: z.string(),
+    project: z.string(),
+    conversation: z.string(),
+    revision: z.number().int(),
+    latest: z.number().int(),
+    status: z.string(),
+    intent: z.string(),
+    nextAction: z.string(),
+    progress: z
+      .object({
+        fresh: z.number(),
+        repeated: z.number(),
+        unchangedRounds: z.number(),
+        invalidated: z.number(),
+        reasons: z.array(z.string()),
+        consumed: z.boolean(),
+        check: z.object({ detail: z.string(), count: z.number() }).optional(),
+        extraction: z.string().optional(),
+        rejected: z.array(z.string()).optional(),
+      })
+      .optional(),
+    noteCount: z.number(),
+    notes: z.array(entry),
+    active: z.number(),
+    rounds: z.array(z.number()).optional(),
+    recalled: z.array(entry),
+    recallCount: z.number(),
+    recallRevision: z.number(),
+    rejections: z.number(),
+    pending: z.number(),
+    limited: z.boolean(),
+    outcomes: z.array(
+      z.object({
+        source: z.string(),
+        status: z.string(),
+        intent: z.string(),
+        action: z.string(),
+        expectedOutcome: z.string(),
+        actualOutcome: z.string(),
+        receiptStatus: z.string().optional(),
+        occurrences: z.number().int().positive().optional(),
+        interpretation: z
+          .object({
+            scope: z.string(),
+            finding: z.string(),
+            quote: z.string(),
+            kind: z.string().optional(),
+            severity: z.string().optional(),
+            domains: z.array(z.string()).optional(),
+            tags: z.array(z.string()).optional(),
+          })
+          .optional(),
+      }),
+    ),
+    operations: z.array(z.object({ id: z.string(), status: z.string() })),
+  }),
+]);
+export type ObserverSnapshot = Extract<
+  z.infer<typeof guiObserverSchema>,
+  { state: "snapshot" }
+>;

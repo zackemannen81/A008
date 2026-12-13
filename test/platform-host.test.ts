@@ -69,6 +69,8 @@ test("A008-0201 live GUI updates cross the child process without polling and sur
     await first.connect();
     await first.selectChat(project.projectId, undefined, true);
     const id = first.getSnapshot().sessionId!;
+    const observer = (conversation:string) => origin+"/v1/chat/v3/conversations/"+conversation+"/observer";
+    assert.deepEqual(await (await fetch(observer(id))).json(), {state:"empty"});
     await first.prompt("Show live progress");
     // No refresh in these predicates: the periodic poll is sixty seconds away.
     await waitFor("first thought pushed", async () => first.getSnapshot().thought === "First thought.", 15000).catch(async error => {
@@ -81,6 +83,25 @@ test("A008-0201 live GUI updates cross the child process without polling and sur
     assert.equal(first.getSnapshot().answer, "");
     await second.selectChat(project.projectId, id);
     assert.equal(second.getSnapshot().thought, "First thought.");
+    const saved = await fetch(observer(id));
+    assert.equal(saved.status, 200);
+    assert.equal(saved.headers.get("cache-control"), "no-store");
+    const observed = await saved.json();
+    assert.equal(observed.state, "snapshot");
+    assert.equal(observed.project, project.projectId);
+    assert.equal(observed.conversation, id);
+    assert.equal(observed.revision, 1);
+    assert.equal(JSON.stringify(observed).includes("First thought"), false);
+    assert.deepEqual(
+      await (await fetch(observer(id) + "?known=" + observed.version)).json(),
+      { state: "unchanged" },
+    );
+    assert.equal((await fetch(observer(id) + "?revision=1")).status, 400);
+    assert.equal(
+      (await fetch(observer(id), { headers: { origin: "https://other.invalid" } }))
+        .status,
+      403,
+    );
     nextThought.release();
     await waitFor("second thought pushed to both", async () => first.getSnapshot().thought.endsWith("Second thought.") && second.getSnapshot().thought.endsWith("Second thought."), 5000);
     nextAnswer.release();
@@ -89,6 +110,7 @@ test("A008-0201 live GUI updates cross the child process without polling and sur
     // Switching and disposal must detach observation, not cancel the host run.
     await first.selectChat(project.projectId, undefined, true);
     const other = first.getSnapshot().sessionId;
+    assert.deepEqual(await (await fetch(observer(other!)+"?task="+observed.task+"&revision=1")).json(),{state:"empty"});
     second.dispose();
     finish.release();
     const runId = (await first.api.getConversation(id)).conversation.messages[0]!.runId!;

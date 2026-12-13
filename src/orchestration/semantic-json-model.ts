@@ -27,7 +27,7 @@ import {
 import type { SemanticOperationContext } from "./semantic-operation.js";
 
 export type SemanticJsonOperation =
-  "knowledge_analysis" | "relation_classification" | "retrieval_scope";
+  "knowledge_analysis" | "relation_classification" | "retrieval_scope" | "sdea_observation";
 
 export interface SemanticJsonGenerateInput extends SemanticOperationContext {
   readonly operation: SemanticJsonOperation;
@@ -335,6 +335,7 @@ export class ChatTransportSemanticJsonGenerator implements SemanticJsonGenerator
     if (
       operation !== "knowledge_analysis" &&
       operation !== "relation_classification" &&
+      operation !== "sdea_observation" &&
       operation !== "retrieval_scope"
     ) {
       throw new ChatError(

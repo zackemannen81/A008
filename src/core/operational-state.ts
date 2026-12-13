@@ -1,3 +1,4 @@
+import { checkFailure } from "./sdea-checks.js";
 import { createHash } from "node:crypto";
 import {
   createStateEngine,
@@ -22,8 +23,8 @@ const ref = z.string().min(1).max(300);
 const noteSchema = z
   .object({
     key: z.string().min(1).max(60),
-    kind: z.enum(["finding", "hypothesis", "blocker"]),
-    text,
+    kind: z.enum(["finding", "hypothesis", "blocker", "decision", "constraint", "experience"]),
+    text: z.string().trim().min(1).max(4000),
     sourceRefs: z.array(ref).min(1).max(8),
     epoch: z.number().int().nonnegative(),
   })
@@ -60,7 +61,7 @@ const stateSchema = z
     format: z.literal("a008_execution_v1"),
     epoch: z.number().int().nonnegative(),
     nextAction: z.string().max(400),
-    notes: z.array(noteSchema).max(16),
+    notes: z.array(noteSchema),
     observations: z.array(observationSchema).max(12),
     operations: z
       .array(
@@ -80,6 +81,7 @@ export type OperationalSnapshot = StateSnapshot<OperationalState>;
 const noMemory = (): never => {
   throw new Error("Operational state cannot invoke ACME domain memory.");
 };
+export const initialNextAction = "Inspect the inputs necessary for the requested outcome";
 const module: DomainModule<OperationalState, OperationalState, {}> = {
   namespace: "a008.execution",
   stateSchemaVersion: "1",
@@ -97,7 +99,7 @@ const module: DomainModule<OperationalState, OperationalState, {}> = {
   initialState: (): OperationalState => ({
     format: "a008_execution_v1",
     epoch: 0,
-    nextAction: "Inspect the inputs necessary for the requested outcome",
+    nextAction: initialNextAction,
     notes: [],
     observations: [],
     operations: [],
@@ -172,52 +174,89 @@ export function validateOperationalSnapshot(
     throw new Error("Operational snapshot exceeds byte budget");
   return structuredClone(value);
 }
-export function reportedStatus(
+// Inspect job receipts inside a successful transport wrapper.
+export function receiptStatus(
   result: string,
-): "completed" | "failed" | "unknown" {
+): "completed" | "failed" | "pending" | "unknown" {
   try {
-    const r = JSON.parse(result) as Record<string, unknown>;
-    if (!r || typeof r !== "object") return "unknown";
-    if (
-      [
-        "command_nonzero",
-        "timeout",
-        "process_lost",
-        "spawn_failed",
-        "protocol_error",
-        "permission_denied",
-      ].includes(String(r.outcome))
-    )
-      return "failed";
-    if (typeof r.text === "string") {
-      try {
-        const inner = JSON.parse(r.text);
-        if (
-          ["queued", "running", "pending", "started", "accepted"].includes(
-            inner?.status,
-          )
-        )
-          return "unknown";
-      } catch {
-        /* Ordinary result text has no job lifecycle. */
+    const outer = JSON.parse(result);
+    let pending = false;
+    function inspect(value: unknown, depth: number): boolean {
+      if (!value || typeof value !== "object" || depth > 4) return false;
+      const r = value as Record<string, unknown>;
+      if (
+        r.failed === true ||
+        r.isError === true ||
+        r.error ||
+        r.success === false ||
+        [
+          "failed",
+          "cancelled",
+          "canceled",
+          "denied",
+          "rejected",
+          "error",
+          "timeout",
+          "blocked",
+        ].includes(String(r.status)) ||
+        [
+          "command_nonzero",
+          "timeout",
+          "process_lost",
+          "spawn_failed",
+          "protocol_error",
+          "permission_denied",
+          "denied",
+        ].includes(String(r.outcome)) ||
+        [r.exitCode, r.exit_code].some((v) => typeof v === "number" && v !== 0)
+      )
+        return true;
+      if (
+        [
+          "queued",
+          "running",
+          "pending",
+          "started",
+          "accepted",
+          "unknown",
+          "in_progress",
+          "delivery_unknown",
+        ].includes(String(r.status))
+      )
+        pending = true;
+      if (
+        inspect(r.structuredContent, depth + 1) ||
+        inspect(r.job, depth + 1) ||
+        (typeof r.jobId === "string" && inspect(r.result, depth + 1))
+      )
+        return true;
+      if (
+        Array.isArray(r.content) &&
+        r.content.some((v) => inspect(v, depth + 1))
+      )
+        return true;
+      if (typeof r.text === "string" && r.text.trimStart().startsWith("{")) {
+        try {
+          return inspect(JSON.parse(r.text), depth + 1);
+        } catch {
+          /* ordinary text */
+        }
       }
+      return false;
     }
-    if (
-      r.failed === true ||
-      r.isError === true ||
-      r.error ||
-      ["failed", "cancelled", "rejected"].includes(String(r.status))
-    )
-      return "failed";
-    if (
-      (typeof r.exitCode === "number" && r.exitCode !== 0) ||
-      (typeof r.exit_code === "number" && r.exit_code !== 0)
-    )
-      return "failed";
-    return r.status === "completed" ? "completed" : "unknown";
+    if (inspect(outer, 0)) return "failed";
+    return pending
+      ? "pending"
+      : outer?.status === "completed"
+        ? "completed"
+        : "unknown";
   } catch {
     return "unknown";
   }
+}
+export function reportedStatus(result: string) {
+  const status = receiptStatus(result);
+  return status === "pending" ? "unknown" : status;
 }
 /** Unknown tools may mutate. This qualifies facts, never authorizes tools. */
 function mayMutate(call: ChatToolCall): boolean {
@@ -280,8 +319,8 @@ export function updateOperationalNotes(
     .object({
       expectedRevision: z.number().int(),
       nextAction: text,
-      removeKeys: z.array(z.string()).max(16),
-      notes: z.array(noteSchema.omit({ epoch: true })).max(16),
+      removeKeys: z.array(z.string()),
+      notes: z.array(noteSchema.omit({ epoch: true })),
     })
     .strict();
   const parsed = schema.parse(input);
@@ -374,6 +413,14 @@ export function operationMatches(op: Operation, result: string): boolean {
   if (reportedStatus(result) !== "completed") return false;
   try {
     let value: unknown = JSON.parse(result);
+    if (
+      value &&
+      typeof value === "object" &&
+      "text" in value &&
+      typeof value.text === "string" &&
+      checkFailure(op.tool, value.text)
+    )
+      return false;
     for (const key of op.pointer === ""
       ? []
       : op.pointer

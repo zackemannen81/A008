@@ -84,6 +84,76 @@ if (scenario === "dense")
 // fetch outside the memory read fails, so no host, credentials or database run.
 window.fetch = async (input) => {
   const url = new URL(String(input), location.origin);
+  if (url.pathname === "/v1/chat/v3/conversations/preview/observer") {
+    const revision = Number(url.searchParams.get("revision") ?? 2);
+    return Response.json({
+      state: "snapshot",
+      task: "sample",
+      version: "sample",
+      project: "synthetic-preview",
+      conversation: "preview",
+      revision,
+      latest: 2,
+      status: "running",
+      ...(revision === 2
+        ? {
+            progress: {
+              fresh: 1,
+              repeated: 0,
+              unchangedRounds: 0,
+              invalidated: 0,
+              consumed: true,
+              reasons: [],
+              extraction: "accepted",
+            },
+          }
+        : {}),
+      nextAction: "Confirm the indexation date.",
+      intent: "Review the supplier agreement",
+      active: 1,
+      noteCount: revision - 1,
+      notes:
+        revision === 1
+          ? []
+          : [
+              {
+                key: "terms",
+                kind: "finding",
+                scope: "project",
+                text: "The agreement renews annually.",
+                sources: ["round-1"],
+              },
+            ],
+      outcomes:
+        revision === 1
+          ? []
+          : [
+              {
+                source: "round-1",
+                intent: "Check the terms",
+                action: "Read agreement",
+                status: "completed",
+                expectedOutcome: "Find renewal rules",
+                actualOutcome: "Annual renewal",
+              },
+            ],
+      operations: [],
+      recallCount: 1,
+      recallRevision: 1,
+      recalled: [
+        {
+          key: "Artificiellt",
+          kind: "claim",
+          text: "Review all renewal conditions.",
+          scope: "project",
+          sources: ["agreements"],
+        },
+      ],
+      pending: 0,
+      rejections: 0,
+      limited: false,
+    });
+  }
   if (url.pathname !== "/v1/memory")
     throw new Error("Unexpected preview request");
   const p = url.searchParams;
@@ -150,7 +220,7 @@ createRoot(document.getElementById("root")!).render(
     <div
       style={{ height: "calc(100vh - 35px)", fontFamily: "var(--a008-sans)" }}
     >
-      <MemoryPage active />
+      <MemoryPage active projectId="synthetic-preview" conversationId="preview" />
     </div>
   </>,
 );

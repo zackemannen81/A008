@@ -1,3 +1,4 @@
+import { executionCall, withPurpose } from "./sdea-results.js";
 import { SdeaProposalError, type SdeaTurn, sdeaTools } from "./sdea.js";
 import { VisualEvidenceBank } from "./visual-evidence-bank.js";
 import { MemoryUsageLedger, MemoryUsageStream, decodeMemoryUsage, MEMORY_USAGE_INSTRUCTION, type MemoryUsageBinding } from "./memory-usage.js";
@@ -557,7 +558,7 @@ export class ChatSession {
               ? { imageAttachments: options.imageAttachments }
               : {}),
             ...(visualBank.size ? { toolImages: visualBank.project() } : {}),
-            ...(tools ? { tools: definitions()! } : {}),
+            ...(tools ? { tools: sdea ? definitions()!.map(withPurpose) : definitions()! } : {}),
             options: generation,
             ...(options.signal === undefined ? {} : { signal: options.signal }),
           };
@@ -797,7 +798,8 @@ export class ChatSession {
           }
           usedIds.add(call.id);
         }
-        const roundPurpose = (completion.message.content.trim() || workflow?.nextAction || currentNextAction || normalized).slice(0, 320);
+        const originalDefinitions=definitions()??[];
+        const roundPurpose = (completion.message.content.trim() || workflow?.nextAction || currentNextAction || sdea?.head.intent || normalized).slice(0, 320);
         const interactionMessages: ChatWireMessage[] = [
           {
             role: "assistant",
@@ -817,8 +819,9 @@ export class ChatSession {
           await tools.continuation?.recovery?.beforeEffect();
           options.signal?.throwIfAborted();
 
-          let effectiveCall = call;
-          const args = editArguments(call);
+          const originalDefinition = originalDefinitions.find(d=>d.name===call.name);
+          let effectiveCall = sdea && originalDefinition ? executionCall(call,originalDefinition) : call;
+          const args = editArguments(effectiveCall);
           const key = editKey(args?.path);
           const expected =
             typeof args?.expected_sha256 === "string"
@@ -977,12 +980,17 @@ export class ChatSession {
             messages: interactionMessages,
           });
           if (operational) {
-            operational = observeOperationalRound(operational, rawInteractions.at(-1)!, working!.maximumStateBytes, pendingOperational ?? operational.value);
             if (sdea) {
+              const latest = rawInteractions.at(-1);
+              if (!latest) throw new ChatError("configuration","Missing SDEA observation.");
+              const extraction = await sdea.interpret(latest);
+              if (extraction) rawInteractions[rawInteractions.length-1] = { ...latest, extraction };
               const [round] = reducerInteractions(rawInteractions.slice(-1));
               if (!round) throw new ChatError("configuration","Missing SDEA tool result.");
-              sdea.advance(operational, round, completion.responseItems);
+              operational = sdea.integrate(round,pendingOperational ?? operational.value,completion.responseItems);
               memoryUsage = sdea.ledger;
+            } else {
+              operational = observeOperationalRound(operational, rawInteractions.at(-1)!, working!.maximumStateBytes, pendingOperational ?? operational.value);
             }
             pendingOperational = undefined;
             if (!retainCompleteRounds) compactedInteractions = Math.max(0, rawInteractions.length - 1);

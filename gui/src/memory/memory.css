@@ -970,3 +970,200 @@ html[data-a008-theme="cyberpunk"] .memory-cluster circle {
   stroke-width: 1.5;
   stroke-dasharray: 4 4;
 }
+/* Size against the actual workspace, including a wide sidebar. */
+.memory-page {
+  container-type: inline-size;
+}
+.memory-page .memory-content,
+.memory-page .memory-card,
+.memory-page .memory-explorer > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memory-page .memory-page-heading {
+  padding-block: 1rem 0.7rem;
+  flex-wrap: wrap;
+}
+.memory-page .memory-page-heading h1 {
+  margin: 0.3rem 0;
+}
+.memory-page .memory-view-nav {
+  gap: 1.35rem;
+  overflow-x: auto;
+  flex: none;
+}
+.memory-view-nav button {
+  white-space: nowrap;
+}
+.memory-overview-grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+.memory-inspector {
+  overflow: auto;
+  max-height: 76vh;
+}
+.memory-inspector td {
+  overflow-wrap: anywhere;
+}
+.memory-record-button,
+.memory-stored-connections button span:last-child,
+.memory-map-caption span:last-child {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.memory-page .memory-graph-scroll {
+  height: clamp(340px, 52vh, 700px);
+}
+.memory-page .memory-graph-scroll svg {
+  display: block;
+}
+.memory-page .memory-graph-toolbar,
+.memory-page .memory-map-heading {
+  flex-wrap: wrap;
+}
+.observer-frame {
+  border: 0;
+  width: 100%;
+  flex: 1 0 540px;
+}
+.observer-controls,
+.observer-controls > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.observer-controls {
+  margin-bottom: 1rem;
+}
+.memory-card.observer-controls > div {
+  display: block;
+}
+.observer-controls input {
+  background: var(--a008-panel);
+  color: var(--a008-fg);
+  border: 1px solid var(--a008-border-strong);
+  padding: 0.6rem;
+  max-width: 100%;
+}
+.observer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.observer-intent {
+  margin-bottom: 1rem;
+  border-inline-start: 3px solid var(--a008-accent);
+}
+.observer-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .75rem;
+  margin: 1rem 0;
+}
+.observer-metrics span {
+  border-block-start: 1px solid var(--a008-border);
+  padding-block-start: .55rem;
+  font-size: .88rem;
+}
+.observer-metrics b {
+  display: block;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--a008-accent);
+}
+.observer-metrics [data-alert="true"] b,
+.observer-warning { color: var(--a008-warning, var(--a008-fg)); font-weight: 600; }
+.observer-progress { overflow-wrap: anywhere; }
+.observer article {
+  padding: 0.95rem 0;
+  border-top: 1px solid var(--a008-border);
+}
+.observer article button {
+  padding: 0.3rem 0.55rem;
+  margin: 0.2rem 0.25rem 0.1rem 0;
+}
+.observer p {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  margin: 0.55rem 0;
+}
+@container (max-width:980px) {
+  .memory-page .memory-explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .memory-page .memory-inspector {
+    position: static;
+    max-height: none;
+  }
+  .memory-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .memory-page .memory-overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .memory-page .memory-filters {
+    flex-wrap: wrap;
+  }
+  .memory-page .memory-content,
+  .memory-page .memory-page-heading,
+  .memory-page .memory-view-nav,
+  .memory-runtime,
+  .memory-page .memory-filters {
+    padding-inline: 1rem;
+  }
+  .memory-runtime {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+}
+@container (max-width:520px) {
+  .memory-page .memory-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .memory-page .memory-filters label,
+  .memory-page .memory-filters select {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  .memory-metric {
+    padding: 0.8rem;
+  }
+  .memory-page .memory-section-heading {
+    flex-wrap: wrap;
+  }
+}
+
+.memory-inspector button.inspect-map {
+  font-size: 0.8rem;
+  margin: 0 0 0.8rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--a008-accent-soft);
+  color: var(--a008-accent);
+}
+
+.observer details {
+  margin-top: 0.7rem;
+}
+.observer details summary {
+  cursor: pointer;
+  color: var(--a008-accent);
+}
+.observer details button {
+  margin: 0.5rem 0.3rem 0 0;
+}
+.observer-finding {
+  border-left: 2px solid var(--a008-accent);
+  padding: 0.7rem;
+  background: var(--a008-bg-raised);
+}
+.observer-finding q {
+  font-size: 0.77rem;
+  color: var(--a008-muted);
+}

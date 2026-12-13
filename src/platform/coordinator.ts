@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
+import { projectWorkingPath } from "./sdea-observer.js";
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readProjectRegistry } from "../bootstrap/registry.js";
 import type { RegisteredProject } from "../bootstrap/types.js";
@@ -460,7 +461,7 @@ export class PlatformCoordinator {
         if (existing?.alive) session = existing;
         else {
           session = new SessionProcess({
-            workingDatabase:this.#config.path+"."+createHash("sha256").update(scope.projectId).digest("hex").slice(0,24)+".sdea.sqlite",
+            workingDatabase:projectWorkingPath(this.#config.path, scope.projectId),
             sessionId: run.conversationId,
             workspaceId: run.workspaceId,
             cwd: workspace.workspacePath,

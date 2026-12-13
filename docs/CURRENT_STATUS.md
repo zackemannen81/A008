@@ -1,5 +1,33 @@
 # Current Status — A008
 
+## A008-0239 — SDEA v1.1 progress, 2026-12-13
+
+On `codex/sdea-v1` execution tracks read freshness, qualified check failures,
+repetition, expiring next actions and bounded interpretation. Memory → Runtime
+shows these signals per revision. In an offline 140-round reconstruction,
+history at revision 141 fell from 231 entries to 97. Ten of 19 notes still
+required review. Live model response to guidance is unverified.
+[Decision](adr/0072-sdea-progress.md) · [Verification](handoffs/A008-0239.md)
+
+## A008-0238 — Super Observer and runtime inspection, 2026-12-13
+
+Memory now separates the persistent inventory, task snapshots and local trace
+review. Runtime follows the latest saved SDEA task in the selected durable
+conversation every two seconds while visible. Super Observer accepts local
+JSON lines and has a standalone version. No model or database migration is
+needed. [Decision](adr/0071-sdea-observation.md) · [Verification](handoffs/A008-0238.md)
+
+## A008-0237 — SDEA v1 local candidate, 2026-12-12
+
+On `codex/sdea-v1`, new SDEA tool rounds produce per-call outcomes, selective
+freshness and compact history automatically. The configured semantic model can
+interpret large results and corrections. Scoped learning still uses the existing
+memory owner. Scripted runs verified a fresh conversation recalling a contract
+condition, 100 repeated reads, 100 distinct reads, and a real process replacement
+during 110 reads. [Handoff and limits](handoffs/A008-0237.md) · [Decision](adr/0070-sdea-v1.md).
+Live quality, costs, unknown external delivery and retention remain open.
+The separate settings-version failure reported in A008-0235 persists.
+
 ## A008-0236 — SDEA proposal correction, 2026-12-12
 
 SDEA now accepts scope directly on each note. Rejected proposals produce a

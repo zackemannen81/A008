@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { inspectWorkingMemory,projectWorkingPath } from "../src/platform/sdea-observer.js";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
@@ -1420,6 +1421,185 @@ test("SDEA retries only a failed memory close after reopening the dedicated stor
     }
   } finally {
     runtime.close();
+    rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test("SDEA v1 carries a grounded renewal lesson into a fresh conversation through ordinary SQLite retrieval", async () => {
+  const fixture = isolatedMemoryEnv();
+  const quote = "The Vega renewal uses annual indexation.";
+  const lesson = "Vega renewal uses annual indexation";
+  let extracts = 0,
+    dispatches = 0,
+    analyses = 0;
+  const semantic = memoryAwareFakeTransport({
+    chat: () => {
+      throw Error("unexpected chat");
+    },
+    analyze(input) {
+      const { workingFindings } = input as { workingFindings?: string[] };
+      if (!workingFindings) return [];
+      analyses++;
+      assert.match(workingFindings[0]!, /Vega renewal uses annual indexation/);
+      assert.match(workingFindings[0]!, /terms.txt/);
+      return [
+        {
+          severity: "important",
+          proposition: lesson,
+          kind: "fact",
+          domains: ["procurement"],
+          tags: ["renewal"],
+          entities: ["Vega"],
+          confidence: 0.99,
+        },
+      ];
+    },
+    classify: () => ({ type: "new" }),
+  });
+  const rt = createLocalMemoryRuntime({
+    workingDatabase:projectWorkingPath(fixture.sqlitePath,fixture.env.A008_PROJECT_ID!),
+    env: fixture.env,
+    surface: "test",
+    createTransport: () => ({
+      async complete(request, callbacks) {
+        if (semanticOperation(request) === "retrieval_scope") {
+          return {
+            message: {
+              role: "assistant",
+              content: JSON.stringify({
+                domains: ["procurement"],
+                tags: ["renewal"],
+                relatedDomains: [],
+              }),
+            },
+          };
+        }
+        if (semanticOperation(request))
+          return semantic.complete(request, callbacks);
+        const last = request.messages.at(-1)!;
+        if (last.content.startsWith('{"operation":"sdea_observation"')) {
+          extracts++;
+          assert.match(last.content, /annual indexation/);
+          assert.equal(request.messages.length, 2);
+          return {
+            message: {
+              role: "assistant",
+              content: JSON.stringify({
+                findings: [
+                  { position: 1, scope: "project", quote, finding: lesson },
+                ],
+              }),
+            },
+          };
+        }
+        if (!dispatches) {
+          assert.match(JSON.stringify(request.tools), /a008_purpose/);
+          return {
+            message: { role: "assistant", content: "Review terms" },
+            toolCalls: [
+              {
+                id: "check",
+                name: "read_file",
+                arguments: JSON.stringify({
+                  path: "terms.txt",
+                  a008_purpose: {
+                    intent: "Check recurring costs",
+                    expectedOutcome: "Find the adjustment clause",
+                  },
+                }),
+              },
+            ],
+          };
+        }
+        if (last.role === "tool") {
+          assert.match(
+            JSON.stringify(request.messages),
+            /Find the adjustment clause/,
+          );
+          return {
+            message: { role: "assistant", content: "Review complete." },
+          };
+        }
+        const envelope = JSON.parse(last.content);
+        assert.match(
+          JSON.stringify(envelope.retrievedContext),
+          /Vega renewal uses annual indexation/,
+        );
+        assert.doesNotMatch(last.content, /raw-only|terms.txt|Review complete/);
+        return {
+          message: {
+            role: "assistant",
+            content: "Include the annual index adjustment.",
+          },
+        };
+      },
+    }),
+  });
+  try {
+    const chat=rt.openSession();
+    const first = await chat.turn("Review the Vega renewal terms.", {
+        tools: {
+          maximumCalls: 2,
+          definitions: [
+            {
+              name: "read_file",
+              description: "Read terms",
+              parameters: {
+                type: "object",
+                properties: { path: { type: "string" } },
+                required: ["path"],
+                additionalProperties: false,
+              },
+            },
+          ],
+          async execute(call) {
+            dispatches++;
+            assert.deepEqual(JSON.parse(call.arguments), { path: "terms.txt" });
+            return JSON.stringify({
+              status: "completed",
+              text: "raw-only ".repeat(600) + quote,
+            });
+          },
+        },
+      });
+    assert.equal(first.postOutput.status, "completed");
+    assert.equal(analyses, 1);
+    const inspect = (conversation: string, opts = {}) =>
+      inspectWorkingMemory(fixture.sqlitePath, rt.projectId, conversation, opts);
+    const before = readFileSync(rt.workingDatabase);
+    const snap = inspect(chat.conversationId);
+    assert.ok(snap.state === "snapshot");
+    assert.equal(snap.revision, 2);
+    assert.equal(snap.progress?.extraction,"accepted");
+    assert.equal(snap.progress?.fresh,1);
+    assert.equal(snap.progress?.unchangedRounds,0);
+    assert.equal(snap.outcomes[0]?.expectedOutcome, "Find the adjustment clause");
+    assert.equal(snap.outcomes[0]?.interpretation?.scope, "project");
+    assert.equal(snap.outcomes[0]?.interpretation?.quote, quote);
+    assert.equal(snap.outcomes[0]?.source, "round-1");
+    assert.equal(snap.outcomes[0]?.occurrences,1);
+    assert.deepEqual(snap.rounds, [1]);
+    assert.ok(!JSON.stringify(snap).includes("raw-only ".repeat(100)));
+    const start = inspect(chat.conversationId, { task: snap.task, revision: 1 });
+    assert.ok(
+      start.state === "snapshot" && !start.notes.length && !start.outcomes.length,
+    );
+    assert.deepEqual(readFileSync(rt.workingDatabase), before);
+    const next = rt.openSession();
+    const second = await next.turn("How should we forecast Vega renewal costs?");
+    const recalled = inspect(next.conversationId);
+    assert.ok(
+      recalled.state === "snapshot" &&
+        recalled.recalled.some((item) => item.text.includes(lesson)),
+    );
+    assert.deepEqual(inspect(next.conversationId, { task: snap.task }), {
+      state: "empty",
+    });
+    assert.ok(second.memory.evidence.selectedKnowledgeIds.length > 0);
+    assert.equal(dispatches, 1);
+    assert.equal(extracts, 1);
+  } finally {
+    rt.close();
     rmSync(fixture.directory, { recursive: true, force: true });
   }
 });

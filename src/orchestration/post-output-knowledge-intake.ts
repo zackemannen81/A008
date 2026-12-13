@@ -485,7 +485,7 @@ function unit(value: number, field: string): number {
 function normalizedStrings(
   value: unknown,
   field: string,
-  maximum: number,
+  maximum = Number.POSITIVE_INFINITY,
 ): string[] {
   if (value === undefined) {
     return [];
@@ -711,7 +711,7 @@ export class PostOutputKnowledgeIntake {
             },
             userMessage: nonEmpty(input.message, "message"),
             responseText: nonEmpty(input.answer, "answer"),
-            ...(input.workingFindings?.length?{workingFindings:normalizedStrings(input.workingFindings,"SDEA project findings",16)}:{}),
+            ...(input.workingFindings?.length?{workingFindings:normalizedStrings(input.workingFindings,"SDEA project findings")}:{}),
           };
 
     const untrusted: unknown = await this.#analyzer.analyze(

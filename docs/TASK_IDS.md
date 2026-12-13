@@ -249,3 +249,6 @@ never whether work is active or complete. Task state belongs in
 | A008-0234 | Runtime information continuity repair | Rickard (operator); Brittan (delegated operator/implementation) | 2026-12-11 | Controlled repair of lossy dialog/tool-round projection and raw diagnostics; no memory migration |
 | A008-0235 | SDEA execution and working memory | Codex (operator/implementation) | 2026-12-12 | Owner-requested isolated branch, fresh runtime database, self-contained projection and existing Memory Engine retrieval |
 | A008-0236 | Repairable SDEA proposals | Codex (operator) | 2026-12-12 | Inline finding scope and actionable correction without effect replay |
+| A008-0237 | SDEA v1 execution and experience | Codex (operator) | 2026-12-12 | Owner-approved isolated v1 branch, automatic result integration, projection and scoped reuse |
+| A008-0238 | Super Observer and SDEA memory inspection | Codex (operator) | 2026-12-13 | Local log review and read-only observation in A008 |
+| A008-0239 | SDEA v1.1 progress and evidence | Codex (operator) | 2026-12-13 | Resolve redundant verification, invalidation and outcome loss with observer diagnostics |

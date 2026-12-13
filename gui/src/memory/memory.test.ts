@@ -219,7 +219,7 @@ test("graph clusters neighbour records by primary domain around a hub", () => {
     }),
   );
   assert.match(html, /cognition/u);
-  assert.match(html, /1 nodes/u);
+  assert.match(html, /1 node\b/u);
   assert.match(html, /class="memory-edge selected"/u);
   assert.match(html, /<path d="M /u);
 });
@@ -362,4 +362,35 @@ test("inspector navigation preserves stored direction, parallel labels and self 
   const point = { id: "self", x: 100, y: 100 };
   assert.match(edgePath(point, point), / C /u);
   assert.equal(edgePath(point, point).includes("NaN"), false);
+});
+
+test("inspector reads nested stored records and lifecycle without treating activation as severity", () => {
+  const html = renderToStaticMarkup(
+    createElement(MemoryInspector, {
+      record: {
+        ...record,
+        detail: JSON.stringify({
+          record: { proposition: "Stored claim" },
+          lifecycle: {
+            severity: "high",
+            effectiveStrength: 0.23,
+            threshold: 0.4,
+            decayLambda: 0.003,
+            pinned: false,
+          },
+        }),
+      },
+      onClose() {},
+    }),
+  );
+  for (const text of [
+    "Stored claim",
+    "high",
+    "0.23",
+    "0.4",
+    "0.003",
+    "dormant",
+    "No",
+  ])
+    assert.ok(html.includes(text));
 });
